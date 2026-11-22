@@ -1,0 +1,613 @@
+{
+  "protocol_id": "PCI-R6-FROZEN-AXIS-1.0",
+  "design_date": "2026-11-22",
+  "status": "prospective_design_no_R6_final_outcomes",
+  "question_ko": "이 예측기에서 기존 학습으로 생긴 차량 최대 수용 전류 표현이 다음 5분 전류 예측에 인과적으로 기여하며 같은 표현으로 예측 오차를 추가로 줄일 수 있는가?",
+  "scope": {
+    "population": "three named synthetic-data forecasters; new cases sampled from the specified simulator",
+    "sole_primary_cause": "P, vehicle plateau acceptance current in amperes",
+    "labelled_discovery": "permitted only after archiving the trained predictors",
+    "scope_limits": [
+      "local model-computational intervention",
+      "simulator physical semantics",
+      "independent real vehicle cause label unavailable in current public evidence"
+    ],
+    "deployment_forecast": "one history of 8x5 minutes and next command known at cutoff; next 5-minute mean current in amperes"
+  },
+  "sources": {
+    "R1_plan": "https://chatgpt.com/library?file_id=libfile_fde3_f-d0b719f7353c81919d8fd66a914086d3_ff6a3d996f2c8191b0fad313f27925d8&account_id=personal",
+    "R1": "https://chatgpt.com/library?file_id=libfile_fde3_f-76ff89651f18819187aaf039e39066b2_ff6a3d996f2c8191b0fad313f27925d8&account_id=personal",
+    "R1_4_audit": "https://chatgpt.com/library?file_id=libfile_fde3_f-ac3db11768608191ba89010a62286eaa_ff6a3d996f2c8191b0fad313f27925d8&account_id=personal",
+    "R4": "https://chatgpt.com/library?file_id=libfile_fde3_f-96b6a5310108819188fc083105cf8338_ff6a3d996f2c8191b0fad313f27925d8&account_id=personal",
+    "R5": "https://chatgpt.com/library?file_id=libfile_fde3_f-ee238c6d26808191b507596247d9c619_ff6a3d996f2c8191b0fad313f27925d8&account_id=personal",
+    "R5_archive": "https://chatgpt.com/library?file_id=libfile_fde3_f-9b051324ac4c8191858e27002e6a71bf_ff6a3d996f2c8191b0fad313f27925d8&account_id=personal",
+    "DAS": "https://proceedings.mlr.press/v236/geiger24a.html",
+    "illusions": "https://proceedings.iclr.cc/paper_files/paper/2024/hash/70b8505ac79e3e131756f793cd80eb8d-Abstract-Conference.html",
+    "patching": "https://proceedings.iclr.cc/paper_files/paper/2024/file/06a52a54c8ee03cd86771136bc91eb1f-Paper-Conference.pdf",
+    "ACN": "https://ev.caltech.edu/dataset",
+    "UK": "https://commercial.nationalgrid.co.uk/electric-nation-data",
+    "KIT": "https://doi.org/10.5281/zenodo.17866847"
+  },
+  "historical_evidence_only": {
+    "R1_diagnostic": "axis-vs-random improvement 0.878 A on archived effect-supervised backbone; not the primary native ERM",
+    "R4_opposed_two_sign_success": "0/516 for the examined frozen directions",
+    "R5": {
+      "legacy_effect_supervised_OOD_factual_MAE_A": 0.667,
+      "shared_state_OOD_factual_MAE_A": 0.447,
+      "physics256_A": 0.446,
+      "physics1096_A": 0.4,
+      "mediation_contrast_A": -0.613,
+      "same_case_net_gain_vs_shared_no_exchange_pp": 3.76
+    },
+    "R1_dev_retrospective": {
+      "roots": 512,
+      "eligible_P_pairs": 315,
+      "high_sign_correct_ERM_per_seed": 314,
+      "high_sign_correct_same_pilot_rule": 314,
+      "had_prior_32A": 309,
+      "high_effect_MAE_A_ERM": 1.379,
+      "high_effect_MAE_A_rule": 0.439,
+      "low_predicted_abs_effect_A_ERM": 1.024,
+      "low_predicted_abs_effect_A_rule": 0.0,
+      "all_three_shortcut_summaries_matched_with_informative_past": 0
+    },
+    "constructed_pre_design_example": {
+      "P_A": [
+        24,
+        32
+      ],
+      "S0": 0.7,
+      "T": 0.75,
+      "C_kWh": 40,
+      "past_command_A": [
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        24,
+        8
+      ],
+      "noise_A": 0,
+      "true_low_delta_A": 0,
+      "true_high_delta_A": 6.72549,
+      "native_high_delta_A": [
+        0.4903,
+        0.4265,
+        0.5443
+      ]
+    }
+  },
+  "E0_integrity": {
+    "archive_sha256": "f3c699b7c2224b48767a332bdf705cb06f781408ba30f8cee0ff447df335ce3f",
+    "primary_checkpoint_key": "erm",
+    "paired_effect_supervised_reference_key": "model",
+    "checkpoints_sha256_by_seed": {
+      "17": "25e3431dc39af6c0df2f8ee08419c3e359b6cf571645a8403964fb8a682ef1f6",
+      "43": "72f0bf75cd8ae969703a3e0fcb135225b2b099c63f3ed8039b4a8beb850d4eb5",
+      "97": "b603efaad5f613531953d30a4807cefdb6ee507e46bed910b232779037d8c93a"
+    },
+    "relative_template": "r5_external/r1/branches/physical_causal/execution/models/main_{seed}.pkl",
+    "arch": {
+      "n_parameters": 6017,
+      "tokens": 9,
+      "input_features": 3,
+      "embedding": 24,
+      "layers": 1,
+      "attention_heads": 3,
+      "head_dim": 8,
+      "feedforward": 48,
+      "dropout": 0,
+      "head": "24->32 GELU->1"
+    },
+    "training_note": "historical factual MSE on two trajectories batched as pairs; no cause label, effect loss, or special axis supervision on erm",
+    "inference_checks": {
+      "eval": true,
+      "disable_backbone_grad": true,
+      "frozen_before_and_after": true,
+      "replay_examples": "all calibration worlds and commands",
+      "original_vs_instrumented_max_abs_A": 0.0001,
+      "zero_edit_max_abs_A": 0.0001,
+      "include_bias_residual_norm_and_original_softmax": true
+    },
+    "negative_reference": "random initial weights, same architecture and initializer seeds; same fit and search budget; separate seeds used for random directions"
+  },
+  "generator": {
+    "dt_minutes": 5,
+    "history_bins": 8,
+    "voltage_V": 208,
+    "target": "clean integrated ninth-bin average, not end-of-bin current",
+    "law": "g(s,t)=clip((1-s)/(1-t),0,1); I=min(u,P*g); ds/dt=V*I/(1000*C) for time in hours",
+    "primary_implementation": "Physical_Causal_R5_Canonical/src/fast.cpp",
+    "primary_sha256": "646986d824404cd3bf5edffc51effb50dbfe8135b96d8bd5d6dd614665f85073",
+    "shift_implementation": "Physical_Causal_R5_Canonical/src/data5.py:twoterm",
+    "shift_sha256": "f716d21bd925bf26bb73f8651070a179ab9326fd2b6eb3ea78722e530ce53fef",
+    "shift_law": "0.45*g+0.55*g^2; same initial roots and commands",
+    "root_rng": "SHA256 of UTF-8 fields joined by |: protocol_id, split, stratum, proposal_index decimal. Use first 16 hex digits as unsigned seed for NumPy PCG64. First eligible proposals in ID generation order; no model score in admission.",
+    "variant_rng": "append a named stream for meter, orientation, nuisance, donor and sensitivity. Independent splits and donors. Common noise across matched nominal worlds unless independence is a named control.",
+    "ranges": {
+      "T_uniform": [
+        0.65,
+        0.87
+      ],
+      "C_kWh_uniform": [
+        36,
+        70
+      ],
+      "S0_ordinary_uniform": [
+        0.5,
+        0.9
+      ],
+      "S0_challenge": "T minus Uniform(-0.02,0.10), intersect [0.50,0.90] by rejection",
+      "P_levels_A": [
+        16,
+        20,
+        24,
+        28,
+        32
+      ],
+      "P_pair": "uniform unordered distinct pair; oriented at random for storage; rescored along known intervention for signed estimands",
+      "meter_sigma_A": 0.14,
+      "training_interpolation_note": "nominal 20/28, continuous capacity and states are not all on original training grid"
+    },
+    "history_A": "k uniform in {5,6,7}; k copies of pilot from {16,24} then 8s. No past 32.",
+    "history_B": "sample first 7 from {8,16,24} with probabilities {0.15,0.35,0.50}; require >=2 distinct of {16,24} and >=2 changes over the first 7. Eighth pilot 8. No past 32.",
+    "ordinary": "all nine commands independent over [8,16,24,32] with probabilities [.08,.20,.32,.40]; for H/L contrasts override only ninth pilot after generating history; report ordinary factual MAE on the original ninth pilot",
+    "observation": "max(0,integrated current+shared noise); no truth normalization or clipping to unknown P; exact native input scaling /32, forecast flag and next-meter zero retained",
+    "hard_eligibility": {
+      "future_high_A": 32,
+      "future_low_A": 8,
+      "abs_d_high_min_A": 1,
+      "abs_d_low_max_A": 0.05,
+      "abs_gap_each_of_last_peak_same_high_pilot_fallback_max_A": 0.5,
+      "min_peak_pre_last_history_discrepancy_A": 1,
+      "admission": "evaluate three summaries on native available metered history; earlier informative bin must exceed 1 A; physical-effect cutoffs use clean twins offline"
+    },
+    "proposal_cap_per_split_per_cell": 2000000,
+    "no_replacement_if_infeasible": true,
+    "leakage": "reject across splits/old R1-R5/donors by ID + latent/schedule hash + complete raw observed multiverse fingerprint; check individual nonidentical history collisions across splits. Ignore within-root intended duplicate histories. Keep identical-history nulls in an isolated namespace, record all exclusions; no deducing split from target. Never use historical scores as R6 results.",
+    "design_only_witness_exclusions": [
+      {
+        "family": "A",
+        "state": [
+          0.7,
+          0.75,
+          40,
+          24,
+          32
+        ],
+        "past_A": [
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          24,
+          8
+        ],
+        "noise": 0,
+        "next_true_32A": [
+          21.1326,
+          27.8581
+        ],
+        "delta8_A": 0
+      },
+      {
+        "family": "B",
+        "state": [
+          0.71,
+          0.75,
+          40,
+          24,
+          32
+        ],
+        "past_A": [
+          24,
+          16,
+          24,
+          24,
+          16,
+          24,
+          24,
+          8
+        ],
+        "noise": 0,
+        "next_true_32A": [
+          20.8666,
+          27.4763
+        ],
+        "delta8_A": 0
+      }
+    ],
+    "nuisance_and_semantic_proposals": "For single S or T draw two independent values from the stated marginal range; condition on absolute separation >=.04, keep all other initial latents, P, C and commands fixed. For semantic controls choose the changed nuisance S or T with 50:50 probability; vary only that nuisance plus P when required. Use a random hard A/B schedule with equal probability. For mixed pairs draw distinct P uniformly, change one nuisance with the same .04 rule and keep the other fixed. Orient each axis independently before checking the opposite-sign condition. If both signs of one physical axis are possible within a root, never copy the reversed root as an extra sample."
+  },
+  "splits": {
+    "discovery": 4096,
+    "selection": 1536,
+    "calibration": 1024,
+    "adapter_train": 4096,
+    "development_mix": "within each split cycle equally A, B, ordinary, nuisance/semantic. Within nuisance cycle pure S, pure T, same-P independent noise, equal-A/different-P, same-P/different-A; use fresh pair constructions and full factual worlds. Floor/remainder by fixed listed order.",
+    "fit_roles": "discovery only: directions, readout and reference-space standardization; selection: site/rank, comparator selection, hyperparameters; calibration: support thresholds, supply-matched donor bins diagnostics, precision projection; adapter_train: after freezing site, optimize correction and factual comparison heads only",
+    "donor": "separate per-split and per-receiver hash-derived donor namespace; never reuse a donor across receiver roots, disjoint from all receiver splits",
+    "final": {
+      "hard_A_roots": 1024,
+      "hard_B_roots": 1024,
+      "ordinary_roots": 1024,
+      "fixed_24_contrast_blocks": 512,
+      "constant_A_different_P_roots": 512,
+      "constant_P_different_A_roots": 512,
+      "same_P_noise_roots": 512,
+      "exact_identity_roots": 256,
+      "indistinguishable_input_roots": 256,
+      "mixed_P_S_roots": 512,
+      "mixed_P_T_roots": 512
+    },
+    "fixed24": "each block comprises one P-only active and one P-only inactive independently sampled root, same current command 24, matched on history schedule family, last current ±1 A and capacity ±5 kWh. Active |d24|>=1, inactive |d24|<=.05. Equal family allocation. Require overlap in the matched histories, not identical full histories.",
+    "semantic": "A_cut=P*g(s8,T) before ninth pilot. Constant A/different P: |dA|<=.5, |dP|>=4; constant P/different A: nominal P exactly equal, |dA|>=3. Permit S0 or T to differ; same C and commands, at least one earlier observed bin differs >1 A. Evaluate probe at the same upcoming 32 A. Same-P noise: same entire latent root, independent meter draws in each world. Exact identity: same state, schedule, measurements at both commands. Indistinguishable-input control: same eight observations and next command (construct 8 A across past, shared noise), |d32|>=1 from different P.",
+    "mixed": "same history schedule and common noise across four simulated worlds (P0,N0),(P1,N0),(P0,N1),(P1,N1), N=S0 or T. Vary N by >=.04 within fixed bounds, P by >=4 A. Set next pilot to 32; admit opposite pure single-factor responses, both >=1 A magnitude; signs balanced by orientations. Mixed-pair estimators see base and doubly changed worlds only; isolated changes for scoring. Minimum 128 eligible roots per pair type per sign-orientation (two orientations); below this precision gate mark inconclusive.",
+    "stress": "rerender the same primary roots using nonlinear taper, independent meter sigma=1 A, or missing 2/8 bins (bins 4,5). Do not filter on new true effects or count any as independent. Impute last available or archived discovery per-pilot median at beginning. Test low activity, never-seen 32, prior-32 and truth-capped subgroups descriptively.",
+    "fixed24_pairing": "Use fresh roots from the challenge physical parameter ranges and A/B histories; pre-bin by final observed current (1 A), C (5 kWh) and family, take first compatible active/inactive candidates in proposal order without reuse. Require last-current and C tolerances on representative world at lower P. Check cell-specific admission.",
+    "factual_training_queries": "All nonfinal splits: cycle H=32/L=8 for training worlds in A/B and semantic/nuisance; retain original independent ninth pilot on ordinary. For behavior/direction/semantic/erasure estimands always replay the two prescribed commands on the same physical root. Adapter fitting balances high/low 50:50 outside ordinary."
+  },
+  "E1_behavior": {
+    "estimand": "d_u=y1(u)-y0(u); dF_u=F1(u)-F0(u); signal=sign(d32)*(dF32-dF8); equal weights hard A/B, within root average both worlds for factual endpoints",
+    "baselines": [
+      "last current, clipped [0,u]",
+      "historical maximum, clipped [0,u]",
+      "most recent current at same u, otherwise last; clip [0,u]",
+      "existing frozen taper rule",
+      "ridge on same history",
+      "histogram gradient boosting on same history",
+      "256/1096-candidate physics inversion using observed current only"
+    ],
+    "report": [
+      "paired high/low effect MAE, bias, signed response, sign accuracy on nonnull cells",
+      "native next-bin factual MAE at each command and ordinary ninth command",
+      "excess over each simple rule and each stronger predictor with paired intervals",
+      "fixed24 active/inactive at same u; low-false-response and distribution of effect magnitude"
+    ]
+  },
+  "E2_discovery": {
+    "site": "z[h,B]=sum_{t in B} softmax(q_last*k_t/sqrt(8))*v_t at last query, before head concatenation/output projection; edit only this additive contribution. Preserve unselected times and heads.",
+    "candidate_sites": {
+      "heads": [
+        0,
+        1,
+        2
+      ],
+      "past_1_based": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ],
+        [
+          1,
+          2,
+          3,
+          4
+        ],
+        [
+          5,
+          6,
+          7,
+          8
+        ]
+      ]
+    },
+    "ranks": {
+      "axis": 1,
+      "subspace_validation_selection": [
+        2,
+        4
+      ]
+    },
+    "fit": "uncentered M_P=mean(delta-z_P outer delta-z_P) at 32 on hard discovery; B = equal mean of pure S, pure T, independent same-P noise second moments at 32. Top generalized eigenvectors M_P v=lambda (B+(.01 tr(B)/8+1e-6) I)v; Euclidean QR for projection. Deterministic pivot sign for export.",
+    "probe": "discovery ridge alpha=1, standardized inputs [10 b summaries, standardized U coordinates], unweighted factual P per world, root-balanced; tie ordering earns 0.5. Compare identical fits b-only, b+pooled rank r and best budget-matched random-initialized model. Report A_cut probe and held-P transfer as diagnostics.",
+    "select": "highest mean ordered-P fraction over A, B, equal-A on selection. Tie by lower P MAE, head number, segment listed order, then smaller rank. Per seed; select one rank in {2,4} across the three seeds by mean validation score after per-seed site selection. No reselect during later experiments. Same-budget site selection for controls.",
+    "control_directions": {
+      "generic": "pooled uncentered SVD of all discovery causal and nuisance deltas, same native site and rank",
+      "wrong": "separate strongest S-only or T-only direction in discovery (same eigensolver with remaining axes in denominator); select stronger on selection",
+      "other": [
+        "frozen output-gradient directions",
+        "64 seeded isotropic random QR directions; selection best and distribution",
+        "root-wise shuffled P assignment representation axes",
+        "new random-initialized transformers with identical supervised discovery budget",
+        "full segment and unedited residual as positive/sham diagnostics"
+      ],
+      "permutation_and_gradient": "In the negative label control, shuffle root-level P/S/T intervention-membership labels across balanced discovery blocks, preserving cell counts and whole twin vectors; refit the entire axis solver. Permuting P magnitudes only within P-pairs would leave the primary second moment unchanged. For the output-gradient control use the top eigenvectors of the discovery mean outer product of the original scalar forecast's gradient with respect to the native head segment, without P labels."
+    },
+    "ten_cutoff_features": [
+      "upcoming commanded A",
+      "last observed A",
+      "maximum observed A",
+      "mean observed A",
+      "observed OLS time slope A/bin",
+      "last at upcoming pilot, fallback last",
+      "last commanded A",
+      "mean past commanded A",
+      "count past command equals upcoming",
+      "count of observed vs originally missing history bins"
+    ]
+  },
+  "E3_erasure": {
+    "L": "absolute error on the true factual next current; average both receiver/source orientations within physical root",
+    "natural": "delta=z_receiver-z_counterpart; erase projected delta U U^T delta from receiver's final-query head contribution; no forecast retraining; counterpart unavailable at deployment",
+    "equal_norm": "for U vs V choose min(||P_U delta||,||P_V delta||, discovery 99th percentile of ||P_U delta|| at same site/rank aggregated both commands); remove each along own direction to this length; joint no-op if zero. Use same cap and trials for pair. Report raw amplitudes and zero edit fraction.",
+    "comparators_primary": [
+      "generic pooled same-rank direction",
+      "wrong S/T direction"
+    ],
+    "contrast": "(L_U32 - L_V32) - (L_U8 - L_V8); test vs each comparator; fixed24 repeat as [(L_U-L_V)_active - (L_U-L_V)_inactive]",
+    "null_risk": "per-root indicator any of 3 seeds produces absolute shift >=1 A following full target deletion, either orientation; evaluate each inactive fixed24 and independent-noise same-P cohort separately. Exact identity forecast equality 1e-4 A tolerance.",
+    "capacity_control": "output-gradient and strongest validated random are mandatory falsification diagnostics; if either also matches full semantic+necessity+rescue gates after identical budget, restrict specificity claim to indistinguishable alternatives",
+    "null_indicator_detail": "At fixed24 use the inactive 24A command; at independent-noise roots check either 8 or 32 A. At same-input null the unmodified predictor should issue identical outputs. Report false shifts separately on supply-saturated 8 A, and inspect hard-family A vs B independently.",
+    "secondary_edits": "Within prespecified schedule/command, last-current and peak bins replace the target coordinate by its discovery conditional mean (minimum 30 reference roots; report eligible denominator); also test 0, .25, .50, .75, 1 times the natural deletion vector on all hard roots, for target, pooled and wrong. Report signed paired error curves. Counterpart replacement in the primary acts on between-world variation, not total information deletion."
+  },
+  "E3_independent_rescue": {
+    "start": "full natural (not norm-matched) erase; independently patch donor high-minus-low projected native code into erased receiver at same u, oriented toward the true receiver. Same unique donor across comparator arms within receiver. Donor magnitude is never fitted to receiver and its future current is inaccessible.",
+    "donor_matching": "one unseen physics-matched donor pair with same nominal P endpoints, command family and current u; no common latent root or meter seed. Same-kWh bin width 10, |T gap|<=.08, |S0 gap|<=.10, |last observed current gap|<=2 A (receiver base orientation). First qualifying proposal in prehashed order, cap 200 attempts/receiver, do not screen on future y or native prediction. Simulator-only matching metadata, not forecast inputs.",
+    "competitors": [
+      "same donor and target basis with reversed signed edit",
+      "oriented native donor difference projected through pooled basis on same erased receiver",
+      "independent same-P nuisance donor edit on target basis matched on same schedule and scale bins"
+    ],
+    "ITT": "when a complete donor/control set is unavailable, all edits for the rescue comparison are no-op relative to the erased receiver (gain zero); publish coverage. Support filtering never removes a root from primary MAE.",
+    "support": "Standardize the discovery bank; compute native head-contribution and final-residual 5th-nearest-neighbor distances to that bank at each command and selected site. Split 1024 calibration roots into two disjoint stratified halves by hash-order within strata. Use 512 intact roots to fit marginal 99th-percentile distance scales for each space/command/seed (positive floor 1e-8). On the other 512 intact roots lock the 99th percentile of the per-root maximum normalized distance across spaces, commands, both orientations and seeds. For a final root require both its full-erase and oriented-rescue states to meet that joint limit; missing donor is unsupported. Count support and complete donor coverage separately in hard A and B; require each lower bound >.90 in each stratum. Preserve all roots in primary ITT.",
+    "donor_sampling_detail": "Predeclare receiver index for matching as the lower-P anchor in either orientation, same donor pair reversed for higher/lower receiver. Nuisance donor uses same P as this anchor with mirror nuisance direction chosen by a prehashed sign; bins use observational scales from discovery, not a recipient's removed-vector norm. Donor selection itself never uses future effects. Each receiver gets its own independent donor pair; shared across queries, orientations, methods and seeds. Report high/low/zero donor-edit distributions.",
+    "supported_fraction": "One Bernoulli observation per independent receiver root, not per seed, command or intervention. Report intervention-specific coverage and common supported contrasts. Use separate Clopper-Pearson limits for each hard family; exact identity is an integrity check."
+  },
+  "E4_forecast_correction": {
+    "forecast_input": "one observed 8-bin history and next known command only; no donor, counterfactual, P, S, T, C, future measured current, field label or pair ID",
+    "intervention": "fixed U; z' = z + U [2*s_tgt*tanh(W [b_std, q_read_std] + a)]; q_read=Uread^T z, vector multiplication elementwise; s_tgt=coordinatewise discovery SD of Uwrite^T z; no backbone/readout update; same site as E2/E3",
+    "ranks_n_trainable": {
+      "1": 12,
+      "2": 26,
+      "4": 60
+    },
+    "crosses": [
+      "read U/write U",
+      "read pooled/write U",
+      "read U/write pooled",
+      "read pooled/write pooled",
+      "wrong/read-write",
+      "best validated random/read-write",
+      "plain output residual: same r affine outputs, fixed sum/sqrt(r) scaled in A with discovery target SD"
+    ],
+    "fit": "adapter_train factual labels only; same root order and step count across arms. Huber delta=1 A, Adam lr=.005, 400 updates, batch=128 physical roots with one uniform world per root, equal pooled training weight by A/B/ordinary/nuisance. Zero initialize W,a; no early stopping. Standardize b and code on discovery; no output clipping in primary native or corrected model. Report clipped sensitivity for all.",
+    "unrestricted_forecast_comparators": "last, max, last at same u, frozen taper, full-history standardized ridge (alpha on selection in [.1,1,10]), HistGradientBoostingRegressor(max_iter=150, learning_rate=.07, max_leaf_nodes in [7,15], min_samples_leaf=25, random_state=17), 256- and 1096-candidate physics inversion; train learned baselines on same factual data. Select in-scope generic comparison by validation MAE; report every contrast, require gains vs each capacity-matched control.",
+    "factual_loss_on_hard": "within root equal-weight two P worlds at u=32; across strata equal-weight A/B. u=8 placebo and original last pilot on ordinary. Report factual MAE separately from intervention effect MAE.",
+    "utilization_diagnostic": "same fitted adapter, replace read_Us coordinate with conditional-stratum permutation from calibration, or zero only the learned write. Fixed feature channel still present. Report loss of gain; primary comparison uses refitted matched read/write crosses.",
+    "comparator_inputs": "All practical forecasters use cutoff-only data. In particular inverse models must infer capacity, state and P from the observed single history for the factual head. Keep the archived R5 candidate banks (model5 BANK and inverse5.PB[:1096]), field5.inputs taper rule and weighting conventions fixed. Counterfactual pairs allowed only for the separate effect-diagnosis track."
+  },
+  "E5_secondary": {
+    "frontier": "same-isolated-input true twins: report irreducible MAE lower bound |y1-y0|/2 per equally weighted pair, model output invariance, no nominal-P diagnosis possible on those pairs",
+    "mixed": "freeze previously selected P code. At that site fit an equal-rank nuisance code on discovery for each N. Estimate isolated effect for P and N by patching corresponding projected delta from doubly changed into base, using original frozen downstream output. Score both vs the two isolated true deltas; apply exactly same method to corrected forecast (recompute corrected branch downstream with the single ablated head contribution and fixed receiver b). Macro 50:50 P×S/P×T, seed-specific two-sign accuracy, both-effect MAE, intervention orthogonality, joint error.",
+    "same_case": "compare native U repair vs a prespecified generic pipeline: pooled/pooled adapter forecasts plus an axis-specific ridge on flattened observable base, mixed and their differences fitted to discovery pure effects (one head per cause), and separately 1096 inverse. Win=both signs newly correct AND high-command factual error on the *mixed* world falls >=.10 A; loss symmetric; all other are ties. Both deployable factual predictions see mixed history only. Net=win fraction minus loss fraction. Require lower bound >0 for semi-quantitative secondary claim and list every discordant cell; report intersections of old and new correctness and individual improvements. Include cross-axis swaps, interaction y11-y10-y01+y00. If only E5 succeeds cannot promote primary.",
+    "stress": [
+      "legacy two-term nonlinear taper",
+      "sigma 1 A noise",
+      "two missing bins",
+      "ordinary with prior32 vs no prior32",
+      "distinct P vs effective acceptance",
+      "extra residual final-token generic controls"
+    ],
+    "public": "freeze simulation-trained adapter and all thresholds before field access. ACN Caltech, JPL, Office001, UK Electric Nation and KIT are prespecified candidates. New sessions only after legacy R1-R5 identifiers, near-duplicates and frozen cohorts excluded; chronological latest 20% of remaining eligible sessions per site, groups kept intact. Zero-shot. Prior cohorts and insufficient sites descriptive.",
+    "public_primary_forecast": "5-minute future measured mean. Last 40 min and known next command by forecast cutoff, validate issued/effective chronology; any numeric next-pilot record lacking known-when flag is retrospective oracle covariate in a separate panel. Split final timestamp before truth. A no-known-next-command carry-forward scenario uses last known pilot; score separately as operational sensitivity.",
+    "public_comparators": "native ERM, same-pilot/last, taper, strongest eligible frozen practical legacy predictor at site; session-level macro MAE, bias and low-current/command-change slices, counts sessions/chargers/vehicles and coverage. No new measured P without independent BMS acceptance + known command & time linkage.",
+    "public_eligibility": "site-level independent comparison requires >=100 unused sessions and >=20 identifiable chargers; cluster-bootstrap charger, preserve entire sessions and perform week-block sensitivity. KIT by vehicle model, descriptive if threshold unmet; validate units and time coverage; no pooling for rescue.",
+    "field_nested_claim": "If current-only independent data pass site eligibility, compare zero-shot single-history factual MAE on known-when panel with per-site one-sided lower bound >0 vs each of intact, same-pilot/last and frozen taper; describe without family-wise confirmation. If no labels, no field nominal-P mechanism claim. Publication/listed data terms and timestamp provenance retained.",
+    "learning_trajectory": "Replay historic factual-only training on original main/initial with identical architecture/seed/paired batch order, optimizer and 200 updates; retain steps 0,25,50,100,200. Negative model permutes whole two-world factual-target vectors across training roots. The replay contributes to learned-vs-initial evidence only if step 200 matches the archived native forecast on intact calibration within 1e-4 A for every seed. Track factual MAE, semantic ordering, and native signed behavior with the fixed end-point U on separate selection data, plus a separately flagged equal-budget refit of directions per checkpoint to diagnose coordinate rotations. Time trajectories are descriptive. No replay checkpoint replaces native models, and no final data are used to choose stages or locations."
+  },
+  "statistics": {
+    "seed_handling": "seeds [17,43,97] fixed, no ensembling; compute metric per seed then average. Four headline tests, each intersection of all its gates. Require planned direction in all three per-seed point estimates for native high signal, erasure contrasts and rescue native gain on a mechanism headline, and intact and all matched gains on a correction headline. Site/rank chosen before final.",
+    "primary_families": [
+      "M1_mechanism_rank1",
+      "MK_mechanism_selected_rank2_or4",
+      "G1_gain_rank1",
+      "GK_gain_selected_rank2_or4"
+    ],
+    "FWER": 0.05,
+    "one_sided_alpha_each": 0.0125,
+    "bootstrap_reps": 20000,
+    "rng": 64197,
+    "resampling": "stratified root/block paired bootstrap; one draw across all checkpoints, edits, donor triplets, laws and commands; hard A/B equal not case-frequency weighted; confidence boundaries use one-sided empirical quantile .0125 or .9875. Report descriptive two-sided 95%; binomial null risk and coverage use exact Clopper-Pearson one-sided bounds on independent roots. No selection on final.",
+    "power_guidance": "for a stratum n=1024 and independent physical roots, single normal paired contrast at one-sided .0125 and 80% power requires true effect about margin+0.0964*SD of root-paired differences. n=512 about 0.1363*SD. Estimate paired SD and joint gate power by root resampling on calibration only; fixed quotas. No claim of 80% joint power.",
+    "primary_gates": {
+      "M_each_rank": [
+        {
+          "metric": "hard_macro_native_signed_high_minus_low",
+          "bound": "one_sided_lower",
+          "operator": ">",
+          "threshold": 0.1,
+          "unit": "A"
+        },
+        {
+          "metric": "hard_high_effect_MAE_gain_native_vs_each_of_last_peak_same_pilot_rules",
+          "bound": "one_sided_lower",
+          "operator": ">",
+          "threshold": 0,
+          "unit": "A"
+        },
+        {
+          "metric": "hard_macro_P_pair_order_fraction",
+          "bound": "one_sided_lower",
+          "operator": ">",
+          "threshold": 0.6,
+          "unit": "fraction"
+        },
+        {
+          "metric": "P_order_gain_vs_b_only",
+          "bound": "one_sided_lower",
+          "operator": ">",
+          "threshold": 0.03,
+          "unit": "fraction"
+        },
+        {
+          "metric": "P_order_gain_vs_b_plus_pooled",
+          "bound": "one_sided_lower",
+          "operator": ">",
+          "threshold": 0.03,
+          "unit": "fraction"
+        },
+        {
+          "metric": "P_order_gain_vs_best_random_init",
+          "bound": "one_sided_lower",
+          "operator": ">",
+          "threshold": 0.03,
+          "unit": "fraction"
+        },
+        {
+          "metric": "P_order_at_equal_A",
+          "bound": "one_sided_lower",
+          "operator": ">",
+          "threshold": 0.55,
+          "unit": "fraction"
+        },
+        {
+          "metric": "mean_absolute_estimated_P_drift_when_P_fixed_A_changes",
+          "bound": "one_sided_upper",
+          "operator": "<",
+          "threshold": 1.0,
+          "unit": "A"
+        },
+        {
+          "metric": "high_loss_increase_vs_intact_full_target_erase",
+          "bound": "one_sided_lower",
+          "operator": ">",
+          "threshold": 0.1,
+          "unit": "A"
+        },
+        {
+          "metric": "equal_norm_high_minus_low_vs_each_pooled_wrong",
+          "bound": "one_sided_lower",
+          "operator": ">",
+          "threshold": 0.1,
+          "unit": "A"
+        },
+        {
+          "metric": "equal_norm_fixed24_active_minus_inactive_vs_each_pooled_wrong",
+          "bound": "one_sided_lower",
+          "operator": ">",
+          "threshold": 0.0,
+          "unit": "A"
+        },
+        {
+          "metric": "high_recovery_from_full_erase_independent_oriented_donor",
+          "bound": "one_sided_lower",
+          "operator": ">",
+          "threshold": 0.1,
+          "unit": "A"
+        },
+        {
+          "metric": "high_recovery_advantage_vs_each_reversed_pooled_sameP",
+          "bound": "one_sided_lower",
+          "operator": ">",
+          "threshold": 0.0,
+          "unit": "A"
+        },
+        {
+          "metric": "each_null_any_seed_shift_ge1A_risk",
+          "bound": "one_sided_upper",
+          "operator": "<",
+          "threshold": 0.05,
+          "unit": "fraction"
+        },
+        {
+          "metric": "complete_donor_coverage",
+          "bound": "one_sided_lower",
+          "operator": ">",
+          "threshold": 0.9,
+          "unit": "fraction"
+        },
+        {
+          "metric": "joint_native_support_on_hard",
+          "bound": "one_sided_lower",
+          "operator": ">",
+          "threshold": 0.9,
+          "unit": "fraction"
+        }
+      ],
+      "G_each_rank": [
+        {
+          "metric": "hard_factual_MAE_gain_vs_intact",
+          "bound": "one_sided_lower",
+          "operator": ">",
+          "threshold": 0.1,
+          "unit": "A"
+        },
+        {
+          "metric": "hard_factual_gain_vs_each_matched_cross_wrong_random_and_output",
+          "bound": "one_sided_lower",
+          "operator": ">",
+          "threshold": 0.02,
+          "unit": "A"
+        },
+        {
+          "metric": "ordinary_corrected_minus_intact_factual_MAE",
+          "bound": "one_sided_upper",
+          "operator": "<",
+          "threshold": 0.1,
+          "unit": "A"
+        }
+      ]
+    },
+    "scope_rules": "all technical integrity and identity gates required; report M and G independently. To claim BOTH native cause-specific contribution and donor-free extra improvement through that representation require M and G at the SAME rank/site for the same three checkpoints. U1 and UK success alone imply different wording. No aggregation of successes across checkpoints, ranks, labels or populations. Practical dominance additionally requires positive lower bound vs each named valid practical comparator. Secondary transfer statistics exploratory.",
+    "decision_language": {
+      "M1_positive": "native local one-dimensional model representation consistent with simulator P; performance contribution defined by removal and independent rescue",
+      "MK_only": "only a low-dimensional subspace identified",
+      "G_only": "donor-free correction adds predictive information or better decoding; origin of unmodified model's causal use not established",
+      "M_without_G": "native predictive contribution but no demonstrated extra utility over intact model at declared margin",
+      "M_and_G_same_representation": "both native use and additional improvement in specified simulated hard histories",
+      "both_absent": "these sites, ranks, margins and inputs did not establish the claim; do not infer absence of all representations",
+      "M_specificity_tied": "target-specific interpretation remains ambiguous if frozen gradient/random falsification meets the same mechanism tests",
+      "practical": "claim dominance only against baselines individually passed/specified; report mixed/tied outcomes"
+    },
+    "uncertainty_note": "Coverage and support each required within both A and B, one-sided alpha=.0125, intersection rule; report full effect sizes and exact denominators. The .10-A native/correction and .02-A matched-control margins are study-design thresholds for mean paired errors; they are not externally validated field utility thresholds."
+  },
+  "run_contract": {
+    "order": [
+      "verify archived model and source hashes and unedited instrumented replay on archived development cases",
+      "materialize discovery/selection/calibration/adapter-train and blind manifests; audit feasibility without model scores; repeat numerical hook tests on calibration",
+      "fit directions/probes and matched controls, select sites/rank independently of final; fit adapters/forecasters and donor/sensor/surface settings",
+      "freeze code hash, config, manifests, direction arrays, fitted weights, comparator set, caliper/drop rules and final run nonce; store durable receipt before opening final",
+      "run final exactly once on CPUs and report all arms including failed/sham/unestimable",
+      "field zero-shot only after locking; historical cohorts remain separate; log missing site data"
+    ],
+    "budget": "CPU, single thread per process. Cache original head values by root/command/seed; parallel independent seeds/splits if resources permit, fixed deterministic RNG and BLAS. No GPU or paid data required. Record wall time and peak RSS by stage, batch-1 latency p50/p95 and cached/uncached inference for forecasting.",
+    "deliver_on_execution": [
+      "protocol_and_hash_receipt",
+      "model_source_manifest",
+      "split_lineage_and_proposal_counts",
+      "site_rank_and_selection_table",
+      "per_root_factual_effect_preds_and_weights",
+      "per_root_edits_donor_coverage_support_and_nulls",
+      "power_and_bootstrap_gates",
+      "mixed_3x3_and_same_case_tables",
+      "public_eligibility_and_known_when_receipts",
+      "negative_results_and_claim_matrix",
+      "runtime_and_reproduction_commands"
+    ],
+    "technical_failure": "repair verified I/O or numeric implementation defect, log before/after hashes, rerun identical spec; if outcomes informed a scientific change start a different protocol and fresh holdout. If final gets exposed early mark exploratory. If insufficient cohort/coverage/power distinguish infeasible, inconclusive, or contradicted.",
+    "independent_paths": "Once integrity is established, complete all scheduled arms and disclose failures even if a prior scientific gate fails; do not turn a successful downstream arm into evidence for a failed upstream claim. A technical defect blocks only the affected inference."
+  },
+  "document_map": {
+    "01": "scope, historical_evidence_only",
+    "02": "historical_evidence_only, generator.design_only_witness_exclusions",
+    "03": "E0_integrity, generator",
+    "04": "splits",
+    "05": "E1_behavior, E2_discovery, E5_secondary.learning_trajectory",
+    "06": "E3_erasure, E3_independent_rescue",
+    "07": "E4_forecast_correction",
+    "08": "E5_secondary.frontier, E5_secondary.mixed, E5_secondary.same_case, E5_secondary.stress",
+    "09": "E5_secondary.public, public_primary_forecast, public_comparators, public_eligibility, field_nested_claim",
+    "10": "statistics, run_contract"
+  }
+}

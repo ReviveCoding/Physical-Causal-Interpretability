@@ -1,0 +1,354 @@
+{
+  "protocol": "PCI-R5-SHARED-STATE-1.0",
+  "title_ko": "하나의 물리 상태 표현을 통한 혼합 원인 진단과 다음 전류 예측",
+  "date_et": "2026-11-22",
+  "status": "design_frozen_before_execution",
+  "results": {
+    "model_fits": 0,
+    "test_evaluations": 0
+  },
+  "scope": "Offline simulated quartet study and public observational validation only. Append-only to R1–R4.",
+  "sources": {
+    "R4_archive": {
+      "title": "Physical_Causal_All_Results_Through_Round4.zip",
+      "url": "https://chatgpt.com/library?file_id=libfile_fde3_f-6fab3fea824c81919822cb3b0e030c7a_ff6a3d996f2c8191b0fad313f27925d8&account_id=personal",
+      "bytes": 192522579,
+      "sha256": "60a52364b266b587bd0d393a1e93b4a91ace139773a0070a185ca788b3fb84bb"
+    },
+    "R1_prereg": "https://chatgpt.com/library?file_id=libfile_fde3_f-45e313fc8da08191adf50be74a80d91d_ff6a3d996f2c8191b0fad313f27925d8&account_id=personal",
+    "audit": "https://chatgpt.com/library?file_id=libfile_fde3_f-ac3db11768608191ba89010a62286eaa_ff6a3d996f2c8191b0fad313f27925d8&account_id=personal",
+    "R1_report": "https://chatgpt.com/library?file_id=libfile_fde3_f-76ff89651f18819187aaf039e39066b2_ff6a3d996f2c8191b0fad313f27925d8&account_id=personal",
+    "R4_report": "https://chatgpt.com/library?file_id=libfile_fde3_f-96b6a5310108819188fc083105cf8338_ff6a3d996f2c8191b0fad313f27925d8&account_id=personal",
+    "concept_bottleneck": "https://proceedings.mlr.press/v119/koh20a.html",
+    "interchange_intervention": "https://proceedings.mlr.press/v162/geiger22a.html",
+    "CITRIS": "https://proceedings.mlr.press/v162/lippe22a.html",
+    "ACN": "https://ev.caltech.edu/dataset",
+    "Electric_Nation": "https://commercial.nationalgrid.co.uk/electric-nation-data",
+    "KIT": "https://zenodo.org/records/17866847",
+    "reuse_index": {
+      "nominal": "R1 execution/src/data.py and vendor Linear2StageBattery",
+      "matching_baseline": "R4 src/representation4.py (1,096 candidate subset, residual ridge alpha 32); R3 src/physics_core.py",
+      "alternate": "R4 src/altlaw.py::integrate2",
+      "public_time": "R4 src/uk_prepare.py, us_prepare4.py and kit4.py; re-audit cutoff before applying H8 schema"
+    }
+  },
+  "targets": {
+    "factual": {
+      "input": "H00 only: eight completed 5-min pilot/meter bins and the next command already known at cutoff",
+      "output": "mean actual current in the ninth bin, A; score every root including uncertain forecasts",
+      "unit": "root/W00"
+    },
+    "blind_mixed": {
+      "input": "H00,H11 and the unordered pair of axis names. Produce target k and j in the requested order; names only.",
+      "denied": [
+        "donor parameter levels",
+        "isolated trajectories H10/H01",
+        "endpoints y00/y10/y01/y11",
+        "true hidden state",
+        "other sessions",
+        "future observations",
+        "arm,law,panel,control IDs"
+      ],
+      "truth": [
+        "y10-y00",
+        "y01-y00"
+      ],
+      "extra": "Report y11-y10-y01+y00 as an evaluator interaction; do not require additive causes."
+    },
+    "known_action": {
+      "input": "H00 and declared do(k=a) value, no donor, reintegrate from the specified intervention origin",
+      "status": "secondary separate from blind diagnosis"
+    },
+    "state": {
+      "S": "fractional SOC at start of eight-bin history",
+      "T": "SOC at onset of taper",
+      "P": "vehicle maximum acceptance current at 208 V, A",
+      "C": "capacity in kWh, unchanged within quartet"
+    },
+    "common_random_numbers": "same root, rest of state, open-loop command schedule, time and meter innovations across all four worlds. Effects always evaluated on clean simulator mean current.",
+    "training_privilege": "All learned arms receive same four history-target examples and axis identities. No true mechanism values, simulator states, corrected labels, support filters or future currents in prediction inputs.",
+    "leakage_invariants": "Permuting H11, donor levels, future readings or test labels while keeping permitted factual H00 unchanged must leave factual predictions unchanged within 1e-6 A. Run interfaces with blocked inputs physically absent as well. Recompute diagnostic labels by independent solver on frozen fixtures."
+  },
+  "data": {
+    "root_unit": "single exogenous root with all quartet siblings, laws, intervention orders, windows, seed outputs and sensor variants kept together",
+    "train_init": 3072,
+    "train_main": 4096,
+    "dev_harness": 512,
+    "calibration": 1152,
+    "final_n_per_panel": 3456,
+    "final_panels": [
+      "T1",
+      "T2",
+      "T3",
+      "T4"
+    ],
+    "joint_final_unique_roots": 13824,
+    "alternate_law": "Matched rerender of all 13,824 held-out roots; no additional independent roots. Only the nominal law is used in all training, dev and calibration.",
+    "panel_rules": {
+      "T1": "S=[0.50,0.70,0.85,0.93], T=[0.65,0.75,0.85], P=[16,24,32], C=[40,64]; nominal voltage 208 V. Exclude T2 combos from T1 and all development, in every corner.",
+      "T2": "All four corners inside S in {0.85,0.93} and T in {0.65,0.75}. Other factors in range.",
+      "T3": "Exactly one extrapolated axis per quartet, balanced S={0.96,0.98}, T={0.55,0.60}, or P={12,14}; other axes in-range, avoid T2.",
+      "T4": "In-range T1 physics, exactly one balanced measurement shift: SD 1.0 A, mask bins 4 & 5, or retain only bins 2/4/6/8; the target remains a five-minute mean."
+    },
+    "sampling": "Use archived R1 generator admissibility. Equal quotas for ST/SP/TP (1,152 per panel). In T3/T4 cross three strata with these pairs (384). Both target orders from one quartet; distinct interventions unless explicitly controls. Baseline pilot probabilities [0.08,0.20,0.32,0.40] for [8,16,24,32] A; default iid Gaussian meter noise SD 0.14 A shared across siblings. Nominal gamma=1. No truth-based screening of ordinary test cells. Physical prior support may cover held-out parameter values; held-out refers to simulated labeled trajectories/combinations. First-bin 0 A placeholder only for forecast token, never true y.",
+    "missing": "Causal forward fill within history; first missing bin uses train-init-only median by pilot, then global train median. Legacy and new models receive the same values and no additional missingness channel. Report missingness and shift slices.",
+    "alternate_integrator": "Archived altlaw.integrate2, 10 midpoint substeps per 5 minutes, rate=min(pilot,P*(0.45*f+0.55*f^2)), f=clip((1-SOC)/(1-T),0,1); copy inputs and meter innovations. Previously known stress, unseen in R5 fitting.",
+    "floor": "Design precision target: at least 64 eligible opposing-sign roots per pair per law across T2/T3/T4, and at least 192 in total per law; no top-up after scoring.",
+    "lineage": "Derive stream from SHA256(protocol|split|subrole|panel|ordinal|purpose); model seeds separate. Track split-independent hash of the full clean quartet (parameters, capacity, intervention assignments, command path, time grid) and metered content. Deduplicate against retrievable R1–4 and among R5 ordinary partitions in deterministic ordinal order before scoring; group intentional repeated-input witnesses and law siblings, tag exceptions. If historical exclusion unverifiable, restrict independent-replication language. No shared cross-root donors. Freeze manifests, hashes, implementations, estimator weights and thresholds before single release of joint test.",
+    "denominators": "3,456 × 4 ordinary roots; engineering controls, witnesses, sensors and real records reported separately; no engineered nulls added to natural T2. Missing natural cell remains unestimated.",
+    "transition_slices": "Descriptive natural slices scoped to information at cutoff: release = u9-u8>=8 A and both latest measured currents within 1 A of their respective pilots; steady = |u9-u8|<2 A; remaining roots kept as other, missing last two explicit measurements marked separately. For releases report paired forecasting, sign/size, coverage and J when nonempty. Do not require a minimum release fraction for whole-test findings."
+  },
+  "model": {
+    "nominal_law": "Archived 208 V linear two-stage simulator with gamma=1. Start at S, reintegrate every intervened trajectory, limit by current pilot and report integrated mean current. No unrestricted current/effect residual, free decoder or observation-to-output skip in the shared candidate.",
+    "state_representation": "A single distribution q(z|H) over z=(S,T,P,C). Two calibrated logit readouts of one transformer. In the shared condition, use their average for one distribution in every task. Named axes and decoder fixed. Distribution is an approximate hypothesis set, not an identified true state.",
+    "encoder": "R1 one-layer 9-token Transformer d=24, 3 heads, FFN=48, dropout=0. Token inputs are pilot/32, current/32, forecast-token bit; future current is a masked placeholder. Two independently parameterized 24-to-8 linear heads. Their outputs are scalar products with the 8 fixed candidate features to tilt the physics likelihood.",
+    "candidate_support": "K=256 fixed Sobol points (scrambled, seed 5101); S in [.45,.99], T [.50,.90], P [10,36] A, C alternating 40 and 64 kWh after Sobol generation, endpoints excluded. For features rescale each variable to [-1,1], then use [s,t,p,c,s*t,s*p,t*p,p*c]. Same points/feature normalization in all four factorial arms and inverse256; no candidate grid fitted to a final outcome. Publish points, support reconstruction error and truncation diagnostics.",
+    "posterior_logits": "ell0=-mean over eight bins Huber_1((observed mean current - simulated mean current)/0.5 A); observed arrays use the registered common imputation. Each head adds 2*tanh(dot(head,features)/sqrt(8)); logit temperature=1. Keep greatest 16 logits for all tasks, stable candidate-ID tie break, renormalize. Evaluate discarded mass and effective sample size. Retain gradients for selected scores; no filtering of high error cases.",
+    "decoder": "For each candidate F(z,u) returns last-bin mean current after rollout on that root's recorded pilot path. Weighted mean for both training and evaluation. Known-action contrasts use the same q and paired states. Quantiles computed from the contrast distribution, not differences of independent quantiles.",
+    "coupling": "For H00,H11, keep both top-16 posterior marginals. Use a 16x16 entropic transport with cost = mean squared difference of [0,1]-scaled coordinates for C and the unchanged third named axis. epsilon=0.05, double precision log-Sinkhorn, 64 iterations then up to 256 if either marginal max error exceeds 1e-5. If still unresolved use product coupling on that root, record frequency; >1% fallback invalidates the transport-specific claim. Pairing uses no true state values. Replace only target coordinate in the baseline latent with its donor coordinate and reroll on the baseline command. Random nuisance is held fixed. Structural do(k=z_k) with the same candidate is exact. Identical observed histories alone never impose an identity override."
+  },
+  "arms": {
+    "learned": [
+      "LegacyTaper",
+      "LegacyAllEdges",
+      "ParallelEdges",
+      "ParallelSwap",
+      "SharedEdges",
+      "SharedSwap"
+    ],
+    "LegacyTaper": "Archived ordinary four-world output supervision plus taper-edge difference loss on T cases; same initializer/data budget as LegacyAllEdges.",
+    "LegacyAllEdges": "Archived ordinary four-world output supervision plus all one-factor edges.",
+    "factorial": {
+      "layout": "All four arms have identical transformer, two heads, candidate support, transport, forward physics, schedules and labels. Parallel uses head 1 for factual and head 2 for diagnosis. Shared averages both logits and uses that distribution for both. In all arms, ordinary and edge losses are averaged over the two task distributions so parallel diagnostic readout is supervised even without swap loss.",
+      "Edges": "L = L_factual + L_edges; compute the same blind swaps at eval.",
+      "Swap": "L = L_factual + L_edges + L_swap; L_swap uses both requested directions from H00 and H11 to match isolated simulated effects. Lambda=1; no true latent targets. Identity control flags and values excluded from training.",
+      "loss": "All MSE in (A/32)^2. Factual mean over four worlds. Edges over W00→W10,W00→W01,W10→W11,W01→W11. Swap averages the two contrast errors equally. No test-time selection of training loss."
+    },
+    "extra_baselines": [
+      "last measured current clipped to known pilot",
+      "Fixed physics-only posterior with identical 256 candidates, zero learned tilt and same transport",
+      "R4 physical inverse using original 1,096-candidate representation configuration, and inverse+ridge residual and paired-observation readout rebuilt for H8 on the same labels (Ridge alpha 32). The 4,096-point inverse bank is a secondary compute sensitivity. No BMS/capacity label or true state inputs in any unsensored primary arm; frozen features come only from permitted histories and matched-budget training. Any preprocessing unavailable under H8 is marked and rebuilt from H8 before split release; no padding with older observations.",
+      "frozen R4 forecast per public cohort if schema compatible"
+    ],
+    "compute": "Seeds 17,43,97. 18 fixed-update arm/seed trajectories. AdamW lr 0.002, wd 0.01, batch 64 root quartets, gradient norm clip 1, float32 (transport float64). Stage A: shared-label initializer per architecture on 3,072 roots with factual + taper-edge loss, 200 updates. Same initial weights per seed within each like layout; duplicate snapshots may be reused only if bit-identical. Stage B: 4,096 fresh quartets and exactly 200 updates. No tuning sweep, early stopping, best seed or final correction tuning. Step-200 and time-matched checkpoints are frozen before final.",
+    "time_matched": "CPU, same machine/build, single worker and BLAS thread, fixed data order, no other trials running concurrently in timing block. Per seed cap = median of 3 end-to-end LegacyAllEdges runs through both 200-update stages on train/dev only. Include algorithm-specific supports, simulator bank, initialization, feature preparation, backward and optimizer. All common disk loading and scoring reported separately. Score latest complete checkpoint within cap with any valid completed main-stage step, otherwise 'budget infeasible'. Record setup, train, inference p50/p95 (batch 1/64), peak RSS and params per arm, accelerator disabled in the primary comparison."
+  },
+  "experiments": {
+    "E1": "Ordinary next-bin forecasting with registered OOD and T1 tests on all W00 roots.",
+    "E2": "Both target effects from mixed histories with sign, amplitude, interaction and null controls.",
+    "E3": "Paired 2x2 and cause-specific internal replacement on designed active/inactive challenge to localize shared-path contribution. On naturally opposing two-active test roots, separately require joint gains relative to parallel and shared-ablation models (J).",
+    "E4": "Observation-equivalence and forecasting-relevant anchors, commands and sensor changes; separate oracle and learned conditions.",
+    "E5": "Public field forecasting and setpoint-response transfer; no unmeasured latent field labels."
+  },
+  "primary": {
+    "candidate": "SharedSwap, checkpoint 200, unsensored, single model per seed (three paired seed estimates; no ensemble). No final selection.",
+    "F": "Nominal law. OOD = equal T2/T3/T4 mean W00 MAE; average the three T3/T4 subgroups within their panels. Improvement defined MAE(comparator)-MAE(candidate). Simultaneously require one-sided 95% lower bound >0.10 A vs each LegacyTaper/LegacyAllEdges and >0.02 A vs each ParallelSwap/SharedEdges. One-sided 95% upper bound on T1 deterioration below 0.10 A vs each legacy baseline. Publish both individual seed results and average; strict margins, equality fails.",
+    "D": "For each law, pool T2/T3/T4, then equal-weight ST/SP/TP conditional rates. Eligible if true deltas have opposite sign and BOTH |delta|>=1 A. A root succeeds only when both point signs correct; zero or missing counts wrong. No abstention or confidence filter in forced metric. Lower one-sided 95% bound on paired gain >5 percentage points vs ParallelSwap and SharedEdges for EACH law; noninferiority >-3 percentage points separately vs both R4 inverse and R4 inverse+ridge. Upper bound on mixed component magnitude MAE(candidate)-MAE(R4 inverse) <0.10 A in that same opposed subset for EACH law. Primary 'magnitude MAE' means mean of |estimated signed delta - true signed delta| over the two axes, not size alone. Pure magnitude error ||estimated|-|true|| secondary. Stronger superiority only if paired lower bound vs each named stronger reference >0.",
+    "N": "Independent blind nulls: per law upper one-sided 95% limit <5% for ANY reported point effect |estimated delta|>=1 A on true identity, and for |estimated inactive-axis delta|>=1 A on one-active controls. No confidence screen, use unconditional point estimates. Require upper limit <5% separately for each of the six ordered one-active cells and for the identity group. Give an equal-cell-weight average as description. Report natural near-zero T2 |truth|<=0.25 A separately including missing cells; no substitution. White-box same-state no-op |delta|<=1e-6 A for every checked grid row; use exact copy only at the latent do operator.",
+    "M": "Same-root mechanism contribution. On nominal fresh challenge with active k and inactive j, replace one coordinate in each q by an independent registered prior, preserving joint weights of all other coordinates, and recompute ordinary W00 forecast from the same F. Let G=MAE(SharedEdges)-MAE(SharedSwap). Require intact G LCB>0.02 A; for [G_intact-G_drop(k)]-[G_intact-G_drop(j)] LCB>0 A, and correct donor swaps beat wrong-axis donor swaps by LCB>0.05 A absolute-effect error on natural active cases (truth |delta|>=1 A, pool T2..T4 equal by target). Compare wrong donor coordinate on its own axis, never write amperes into SOC. All six ordered pairs must be present, all three targets have positive point contrasts in the internal replacement test. Same roots/weights between intact, drop and wrong-route controls. Publish all-axis and all-root raw values; claim support by simulated manipulation, no mediation proportion.",
+    "core_claim": "F AND D AND N AND M AND J. Per comparison mean over three paired seeds with at least 2/3 in favorable direction for superiority. Ties and confidence boundaries count as unconfirmed. A failed strong reference superiority is disclosed separately from the registered noninferiority gate.",
+    "practical": "Same fixed-CPU-time evaluation must also meet the same core criteria F AND D AND N AND M AND J; if only fixed-update succeeds report fixed-update evidence and compute gap. Field claims require distinct endpoint and eligible independent public cohort as specified.",
+    "negative": "Publish failed, near-zero and non-estimable cells. Simulation-only closure never extends to hidden field causes, regardless of forecast skill.",
+    "J": "Same-root overlap. On the nominal-law natural opposing-sign eligible T2/T3/T4 population used in D, compare separately with ParallelSwap and SharedEdges. For each root/model seed record both-sign correctness and absolute ordinary W00 forecast error. Joint win = SharedSwap alone gets both signs correct AND reduces factual absolute error by >=0.10 A; joint loss = comparator alone gets both signs correct AND candidate factual absolute error exceeds comparator factual absolute error by >=0.10 A. All other roots score 0. Calculate mean(win-loss), equal weighting over ST/SP/TP and paired seeds. Require its one-sided 95% LCB >0 AND ordinary all-eligible factual MAE improvement LCB >0 A, separately vs each comparator. Apply D's same eligibility counts and report all nine cells of diagnosis change {-1,0,+1} × forecast error change {>=0.10 better,within margin,>=0.10 worse}, including opposite trade-offs. Report same quantities for two-term law as secondary. Joint success cannot be inferred from separate marginal wins."
+  },
+  "controls": {
+    "nulls": {
+      "families": {
+        "blind_identity": 512,
+        "one_active": 3072,
+        "constant8": 512
+      },
+      "details": "Independent from ordinary core; nominal and two-term paired rerenders. Blind identity W11 repeats W00, including meter realization. Six ordered one-active cells with 512 each, only j is changed, k held fixed. Constant 8-A prefix and next command; truth class by simulator, report all including true nonzero. White-box identity over all core candidates separately. Additional independent-meter replica on same true state secondary."
+    },
+    "internal": {
+      "roots": 1536,
+      "allocation": "256 per ordered active k / inactive j, six cells. Generate nominal admissible root with standard schedules plus predeclared 50:50 capped-to-open (6 to 32 A) schedule proposal. Keep according only to |true d_k|>=1 A, |true d_j|<=0.25 A, no model scores. Max 50,000 root proposals per cell. Insufficient -> publish attained count and non-estimable M if <256. Candidate interventions re-integrate from historical start. Do not include controlled enrichments in natural test.",
+      "replacement": "On each original posterior atom, replace just the designated coordinate using the eight mid-quantiles of its registered uniform candidate range with equal weights; preserve every other joint coordinate. Evaluate from existing posterior, do not re-encode H. Match perturbation in normalized quantile space for each coordinate. Also report change in MAE relative to intact for each model, before forming the difference in differences; counterfactual mechanism checks are separate.",
+      "sensitivity": "Repeat with train-only matched donors (same C, within .10 normalized units on each unchanged noncapacity coordinate, deterministic nearest donor with a different target coordinate), and report retained coverage, edit distance, and mechanism contrasts. Report ordinary perturbation effect by prior reconstruction distance and source-to-patched nearest-candidate distance. If prior-replacement and compatible-donor directions disagree, qualify interpretation as perturbation-dependent. No outcome matching for donor selection."
+    },
+    "witnesses": {
+      "old": {
+        "status": "replay of historical analytic case, not independent evidence",
+        "S_start": 0.9,
+        "C_kWh": 64,
+        "pilot_A": 32,
+        "history_bins": 16,
+        "T_A": 0.8,
+        "P_A": 16,
+        "T_B": 0.7,
+        "P_B": 24,
+        "mixed_donor": {
+          "S": 0.9,
+          "T": 0.78,
+          "P": 20
+        },
+        "P_action_A": 20,
+        "expected_P_deltas_A": [
+          0.800943,
+          -0.646336
+        ],
+        "expected_equal_prior_minimax_bound_A": 0.723639,
+        "meaning": "same observable H00 and H11 under linear law; blind forced-sign score ceiling 1/2 for distinguishing the two opposite P effects."
+      },
+      "release": {
+        "status": "analytic unit and identifiability check, not performance",
+        "S_at_switch": 0.9,
+        "S_start": 0.887,
+        "C_kWh": 64,
+        "voltage_V": 208,
+        "history_bins": 8,
+        "pre_pilot_A": 6,
+        "next_pilot_A": 32,
+        "interval_min": 5,
+        "T_A": 0.84,
+        "P_A": 16,
+        "T_B": 0.7,
+        "P_B": 24,
+        "truth_next_A": [
+          9.8657976121,
+          7.9139558835
+        ],
+        "equal_prior_MAE_lower_bound_A": 0.9759208643,
+        "known_actions_at_switch": {
+          "P_to_20": [
+            2.4249814916,
+            -1.3071138055
+          ],
+          "T_to_0_80": [
+            -1.9518417287,
+            3.8931395634
+          ]
+        },
+        "formula": "K=0.208*(5/60); y=(1-s)*C/K * (1-exp(-K*P/(C*(1-T)))). Fixed switch state, pilot nonbinding during evaluated next bin. Two-state equal prior and identical 6 A prefix. This specific proof does not apply to the full test distribution."
+      }
+    },
+    "info": {
+      "replicates_per_pair": 2048,
+      "unit": "2,048 independent noise-matched A/B pairs per analytic configuration, not independent physical mechanisms",
+      "arms": [
+        "masked 6 A history",
+        "informative history: replace final two 6 A bins with 32 A, reinitialize each state by solving backward so SOC at release=.90; re-render all histories/labels using the same innovations and only use data through cutoff",
+        "independent simulated measurement P+Gaussian(0,1 A), taken once before cutoff",
+        "oracle true state for diagnostic calibration ceiling only"
+      ],
+      "sensor_rule": "Apply identical sensor observation/likelihood to every model that can accept it. For q/inverse multiply weights before top-16 by the Gaussian likelihood. For legacy append the same scalar via post-hoc calibrated residual ridge fitted on matched train-only simulated sensor units and freeze; compare increments within each method, report extra parameters and resources; no sensor arm enabled for core F/D/N/M/J. Show P direct and transfer to T/S separately; do not call true P real telemetry. Evaluate blind and known-action tasks separately.",
+      "measure": "All forced MAEs and both signs where available; uncertainty risk/coverage, interval length, mass covering both states, and forecasts under both original and informative histories. Two-state oracle posterior vs broad prior are distinct models. Reference actions at switch for release anchor and at history origin for legacy anchor.",
+      "decision": "Secondary test on release anchor with equal two-state prior. Under the masked prefix verify invariant predictions and the analytic MAE lower bound within 1e-5 A for the clean pair; test deterministic replay with identical noisy inputs per A/B pair. For a learned extra-information benefit require paired upper 95% interval <0 for factual MAE(informative)-MAE(masked), and lower >0 for both-sign accuracy gain on the two opposing P/T known-action effects. Evaluate sensor-only and changed-history contrasts separately. For the old witness report risk, width and abstention on impossible signs, and report interval coverage of both truths. No global claim from two-state noise repeats."
+    },
+    "interval": {
+      "alpha": 0.1,
+      "calibration": "Use q central 5th/95th percentiles of paired effect draws and factual draws. On the disjoint calibration set take rootwise max positive shortfall over both effect labels; for factual use separate split-conformal score. Order statistic ceil((n+1)*0.90), 1-indexed; extend ends by that nonnegative amount. Sign report only when adjusted interval excludes 0; report number both reported, selective error, unconditional recall, and 90% simultaneous coverage/width for effects. Report 5% selective-risk matched coverage by a threshold chosen only on calibration using a fixed grid [0,0.5,1,2,4] A minimum distance from zero and Bonferroni-corrected one-sided binomial error upper bounds (five grid points). No feasible threshold => 0 released coverage. Distribution shifts evaluated empirically."
+    }
+  },
+  "field": {
+    "scope": "Public data only. No private incidents, BMS truth, maintenance verdict, vehicle causal labels or new actual charger commands.",
+    "primary_field": "Electric Nation CrowdCharge ordinary next-bin MAE on previously unused transactions; report latest eligible issued/applied distinction. Frozen R4 predictor and clipped persistence plus archived taper as comparators. Prespecified superiority requires paired 95% upper for MAE(SharedSwap)-each comparator <0 and known-at-cutoff common inputs. For cross-site claim require success in a separately eligible US site; otherwise name site/cohort.",
+    "us": "ACN-Data Caltech/JPL independently, Office001 if feasible. Loosely identifiable future pilot -> use a separate 'last observed pilot' schema and compare all methods within schema only. Do not substitute future pilot averages in primary. Per site report season/time and vehicle/charger coverage where possible.",
+    "eligibility": "Exclude all prior train/calibration/test session IDs and near-duplicate hashes. Per dataset/site hold latest 20% of remaining eligible sessions by connection time (ceil); UK additionally restrict to historically unused chargers when identifiable. Minimum per reported new site 100 sessions and 10 chargers for inferential field claim; below this or unknown reuse -> descriptive replay only. Eight preceding bins, >=80% target-time meter coverage, no session ending before target end. Primary known-next-pilot requires command issued by cutoff with timestamp; unsupported cohorts route to secondary last-observed-pilot scenario. Future command changes do not define eligibility. Freeze feature timestamps, units, exclusions and comparator predictions. Score signed error, MAE, transition vs steady; bootstrap clustered by charger with all sessions, week-block sensitivity; ACN by session plus charger/week sensitivity. UK frozen model cannot serve a formal matched comparator on sites where unavailable.",
+    "kit": "Known KIT charge point setpoint experiments are a model/vehicle-grouped secondary response benchmark. Holdout or replay status labeled (18 recordings/16 models historically). Step down vs step up reported separately, simple setpoint comparator, grouped resampling by vehicle. No battery P/T/S causal truth inferred.",
+    "zero_shot": "SharedSwap is frozen from simulation. No fitting on final real outcomes. Legacy field-specific comparator may use only its verified earlier frozen fits. Log cohort overlap, coverage, timestamps, schema and number of sites meeting the prespecified threshold."
+  },
+  "stats": {
+    "primary_unit": "One root, not a world, axis order, noise replicate, seed, window or rerender. Pair all methods on the same root. Analyze the mean of the three seed-specific metric estimates, not an ensemble and not 3x sample size.",
+    "intervals": "10,000 paired stratified bootstrap resamples with replacement, seed 51027. In natural tests resample within preassigned panel×pair×T3/T4 subgroup; recompute all conditional denominators. Apply the same root draws to both laws and all checkpoints/arms. Report two-sided percentile 95% intervals and paired one-sided 95% endpoints (5th or 95th percentile) for decision. For small conditional denominators declare insufficient by registered minima; for nulls use one-sided 95% exact Clopper-Pearson of root-level any false effect in any seed as a conservative upper bound, separately for the identity group and each of the six equal-count one-active cells; show per-seed rates. All strong gates are conjunction (intersection-union, one preselected candidate). Formal optional superiority over both R4 comparators likewise conjunctive and tested only after core. Nested site superiority follows core and CPU; other secondary family tests use Holm at 0.05 within family or descriptive intervals.",
+    "power": "Design target not measured power. For paired continuous differences with SD 1 A, one-sided alpha .05, 80% planning power, true advantage 0.10 A beyond the null margin needs about 619 independent roots. Opposing signs: if discordant fraction .25, 192 eligible roots gives approximate detectable excess over the decision margin of 0.090 in unstratified independent paired analysis; publish actual precision. No post-result sample expansion.",
+    "failure": "Unavailable covariates, checkpoint outside time cap, missing natural cell, low supported count, invalid endpoint timing or overlap with historical release produce named non-estimable results. No post-test tuning, threshold rescues, or pooling across law/site to reverse a failure. Distinguish pipeline failure from scientific rejection. The selective calibration bound applies on the calibration distribution under exchangeability; new-law/real coverage is measured, not assumed. Runtime-only checks, exact anchors and counterfactual identity precede any scoring.",
+    "artifacts": [
+      "preregistered version hash, environment and CPU versions",
+      "split/manifests, true-state access ledger, immutable model/data hashes; root lineage, exclusion/fallback counts and per-stage budgets",
+      "long-format per-root predictions, effects, observed histories permitted, uncertainty, no-op flags and public session identifiers hashed appropriately",
+      "paired metrics for every seed, arm, law, strata, forced and selective separately, statistical decisions and field eligibility",
+      "decision ledger incl. nonqualifying/negative and unavailable cells; predecessor archive SHA-256",
+      "9-cell same-root shift table per comparator, denominators, transition slices, per-axis integrity controls, product-coupling and point-state sensitivity"
+    ]
+  },
+  "thresholds": {
+    "current_unit": "ampere",
+    "rate_unit": "proportion",
+    "bounds": "one_sided_95_percent_paired_unless_specified",
+    "min_positive_model_seeds": 2,
+    "forecast": {
+      "ood_legacy_gain_lcb_strict_gt_A": 0.1,
+      "ood_shared_ablation_and_parallel_gain_lcb_strict_gt_A": 0.02,
+      "t1_legacy_deterioration_ucb_strict_lt_A": 0.1
+    },
+    "diagnosis": {
+      "min_abs_each_true_contrast_A": 1,
+      "opposing_signs_only": true,
+      "gain_lcb_strict_gt": 0.05,
+      "physical_reference_noninferiority_lcb_strict_gt": -0.03,
+      "magnitude_mae_deterioration_ucb_strict_lt_A": 0.1,
+      "min_roots_per_pair_per_law": 64
+    },
+    "nulls": {
+      "any_false_effect_abs_gte_A": 1,
+      "root_rate_exact_ucb_strict_lt": 0.05,
+      "latent_identity_epsilon_A": 0.000001,
+      "natural_inactive_abs_lte_A": 0.25
+    },
+    "mechanism": {
+      "intact_gain_lcb_strict_gt_A": 0.02,
+      "difference_in_differences_lcb_strict_gt_A": 0,
+      "right_vs_wrong_gain_lcb_strict_gt_A": 0.05
+    },
+    "same_root": {
+      "joint_factual_absolute_error_change_gte_A": 0.1,
+      "net_joint_win_lcb_strict_gt": 0,
+      "factual_gain_on_joint_eligible_lcb_strict_gt_A": 0,
+      "exclude_abstentions": false
+    },
+    "uncertainty": {
+      "calibration_roots": 1152,
+      "nominal_coverage": 0.9,
+      "selective_error_target": 0.05,
+      "uncertainty_margin_grid_A": [
+        0,
+        0.5,
+        1,
+        2,
+        4
+      ],
+      "selective_error_unit": "both signs reported for root; any sign wrong counts one error. If zero reports, return nonestimable risk and zero coverage."
+    }
+  },
+  "fit_schedule": {
+    "candidate": "SharedSwap",
+    "seed_list": [
+      17,
+      43,
+      97
+    ],
+    "learned_arms": 6,
+    "fixed_update_trajectories": 18,
+    "stages": [
+      {
+        "role": "train_init",
+        "updates": 200,
+        "root_bundles": 3072
+      },
+      {
+        "role": "train_main",
+        "updates": 200,
+        "root_bundles": 4096
+      }
+    ],
+    "batch_unit": "root quartet",
+    "batch_size": 64,
+    "optimizer": "AdamW",
+    "learning_rate": 0.002,
+    "weight_decay": 0.01,
+    "gradient_clip": 1,
+    "sweep_trials": 0,
+    "core_gpu_required": false
+  },
+  "inference_ablations": {
+    "runs": [
+      "same checkpoint, replace learned transport with product of the two posterior marginals",
+      "same checkpoint, single maximum-weight state for each history as a point-inverse baseline",
+      "same checkpoint, zero learned weight tilt; same candidate bank",
+      "wrong axis, true same-state identity and coordinate-prior replacements"
+    ],
+    "estimands": "For a claim about transport or retaining state ambiguity itself, evaluate D sign and signed-effect MAE against product coupling or MAP respectively with paired intervals, and disclose null/sensor trade-offs. SharedSwap vs SharedEdges/ParallelSwap identifies the shared-training result; individual ingredients require their own registered controls. These inference-only arms do not enter candidate selection.",
+    "zero_cost": "No extra model fitting. Count all extra inference wall time."
+  }
+}

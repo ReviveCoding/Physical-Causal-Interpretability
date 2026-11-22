@@ -1,0 +1,515 @@
+{
+  "project_id": "physical_causal",
+  "protocol_version": "1.1",
+  "date": "2026-11-21",
+  "root_release": "1.0.1",
+  "base_contract_version": "1.0",
+  "document_type": "branch experimental design and pre-analysis specification",
+  "design_status": "decisions_registered",
+  "execution_status": "not_started",
+  "execution_enabled": false,
+  "source_package_sha256": "340a908402fc95830d6acabd061c905b8c5a97e066d9276bd9109170ea9972ee",
+  "source_of_truth": "This specification supplements the physical_causal branch in the unmodified common release. Parameter numbers are prospective design choices unless explicitly under historical_reference.",
+  "historical_reference": {
+    "repo": "ReviveCoding/TwinResolve",
+    "commit": "8ea4e5dc99c44f96eac00d317809760beea245d6",
+    "code": {
+      "verifier": [
+        "tools/verify_transformer.py",
+        "4fd46560f5a2cf6aba22995d40bb052094c8802c"
+      ],
+      "model": [
+        "experiments/interventions/TwinResolve/src/physical.py",
+        "0828bce0d61439885237b19eab422c25fe291a13"
+      ],
+      "generator": [
+        "experiments/transfer/TwinResolve_Research_Transfer/src/patching.py",
+        "d3eee54557f54d797c5b27edf353e4f78b141ac0"
+      ],
+      "table": [
+        "evidence/interventions/reference.csv",
+        "915451c93199cdce74816f2ab4edb55efe3c33a9"
+      ]
+    },
+    "reference_pairs": 1536,
+    "reference_train_pairs": 3072,
+    "legacy_generator_seeds": [
+      584339,
+      584340
+    ],
+    "training_seeds": [
+      17,
+      43,
+      97
+    ],
+    "values_A": {
+      "svd_rank4_without_paired_loss": 0.5584766462,
+      "svd_rank4_with_paired_loss": 0.4449972771,
+      "full_donor_with_paired_loss": 0.444281846,
+      "rank_matched_random_with_paired_loss": 1.2136892958,
+      "observable_ridge": 0.7117121703
+    },
+    "censoring_target": "latent acceptance, not realized current",
+    "separate_acceptance_reference": {
+      "synthetic_sessions": 7168,
+      "baseline_A": 6.048,
+      "treatment_A": 1.853
+    },
+    "scope": "archived values, no new runs; training added an output-difference loss; SVD came after training; historical checkpoint and examples are excluded from new final comparisons"
+  },
+  "model": {
+    "architecture": "One TransformerEncoderLayer, 9 tokens, 3 inputs, d_model 24, 3 heads, FFN width 48, dropout 0, scalar 24-32-1 GELU head.",
+    "inputs": "8 known historical pilots and metered currents, issued ninth pilot and forecast-token indicator. Divide model currents and pilots by 32 as in legacy seq. No true future current, clipping-dependent oracle, hidden battery parameters, scenario code or donor in normal inference.",
+    "forecast": "next 5-minute mean actual charging current (A), raw output primary",
+    "energy": "5-minute energy using measured voltage if available; registered 208 V for sim; optional 30-minute (6 steps) open-loop rollout with plans known at cutoff, never teacher-force future meter readings.",
+    "base_models": [
+      "B_ERM",
+      "B_TAPER4D"
+    ],
+    "development_base": "B_TAPER4D, trained on fresh train_base using legacy paired-output recipe",
+    "initialization_and_repair": {
+      "optimizer": "AdamW",
+      "lr": 0.002,
+      "weight_decay": 0.01,
+      "steps": 200,
+      "batch_root_bundles": 64,
+      "gradient_clip": 1,
+      "precision": "float32",
+      "seed_list": [
+        17,
+        43,
+        97
+      ],
+      "common_updates": true,
+      "params": "all original predictor weights, fixed pretrained per-seed U matrices and no new predictor parameters during repair",
+      "checkpoint": "step 200 for fixed-update comparison; no test early stopping"
+    }
+  },
+  "mechanisms": {
+    "S": "s0 at the beginning of the 8-step observed history",
+    "T": "transition_soc (taper onset)",
+    "P": "maximum battery acceptance power in kW, encoded in the generator as Imax at 208 V",
+    "hold": [
+      "voltage",
+      "capacity",
+      "open-loop pilot schedule",
+      "supply envelope",
+      "measurement noise realization",
+      "clock"
+    ],
+    "reintegrate": "All intervened trajectories restart at history origin. Recompute current, SOC, energy and binding for every affected time step.",
+    "cutoff_shock": "unchanged-prefix hidden shocks at prediction time are insufficient-observation controls"
+  },
+  "generator": {
+    "battery": "archived continuous Linear2StageBattery; internal noise_level=0",
+    "voltage_V": 208,
+    "period_min": 5,
+    "history_steps": 8,
+    "pilot_grid_A": [
+      8,
+      16,
+      24,
+      32
+    ],
+    "pilot_probabilities": [
+      0.08,
+      0.2,
+      0.32,
+      0.4
+    ],
+    "capacity_kWh": [
+      40,
+      64
+    ],
+    "initial_soc": [
+      0.5,
+      0.7,
+      0.85,
+      0.93
+    ],
+    "transition_soc": [
+      0.65,
+      0.75,
+      0.85
+    ],
+    "max_acceptance_A": [
+      16,
+      24,
+      32
+    ],
+    "default_meter_noise_sd_A": 0.14,
+    "sampling": "uniform discrete levels for physical parameters and round-robin unordered mechanism-pair blocks, unless a stratum fixes a level; deterministic root-level, balanced direction where both signs exist. Draw admissible distinct alternatives uniformly; assigned no-change and low-pilot records are reported separately.",
+    "controls_by_schedule": "Ordinary pilot schedules as specified. Add assigned identity and constant 8-A challenge sets using 1/8 additional roots of each type per panel (ceil), outside H1/H3 forecasts. Report natural nonbinding cases in H2 separately from these engineering controls; never pad H2 with identical observations.",
+    "fit_roles_plan_roots": {
+      "train_base_initializer": 3072,
+      "train_base_loss_repair": 4096,
+      "train_discovery_method_fit": 2048,
+      "train_discovery_selector_pool": 4096,
+      "dev_selection": 512,
+      "calibration": 512,
+      "dev_pilot_per_proxy": 128
+    },
+    "root_overlap": "none between named subroles; streams SHA-256(protocol|partition|subrole|stratum|root ordinal), independent of initialization seed; legacy IDs excluded",
+    "measured_fields": {
+      "root_count": null,
+      "simulator_hash": null,
+      "dataset_hash": null,
+      "prior_final_exposure": null
+    },
+    "controls_by_schedule_denominator": "R3 grid N is the number of ordinary roots; additional challenges use disjoint ordinals, excluded from N and primary power sizing."
+  },
+  "partitions": {
+    "train_base": "train",
+    "train_discovery": "discovery",
+    "dev_selection": "dev",
+    "calibration": "calibration",
+    "diagnostic_test": "final",
+    "repair_test": "final",
+    "final_alias": "locked_test",
+    "isolated_partitions": [
+      [
+        "diagnostic_test",
+        "repair_test"
+      ]
+    ],
+    "inheritance": "All variants, windows and donors in the primary test use the same original session or simulation root. Any shared cross-root donors induce connected components; use a component as the cluster; no cross-partition edges.",
+    "panels": {
+      "T1": "new independent roots on the development support",
+      "T2": "all corners have s0 in {0.85,0.93} AND transition_soc in {0.65,0.75}; entire Cartesian block withheld at all development stages, including base pretraining",
+      "T3": "exactly one new axis per root: s0 in {0.96,0.98}, transition_soc in {0.55,0.60}, or max_acceptance_A in {12,14}; other values in the in-range domain excluding the T2 combination; balance and macro-average the three axes",
+      "T4": "in-range T1 physics; exactly one observation shift: SD 1.0 A, remove history readings 4 and 5 (1-based), or retain only readings 2,4,6,8 (10-minute cadence); 5-minute prediction target unchanged; average the three shifts equally",
+      "T5": "zero-shot factual forecasts and risk triage only. Fresh Caltech temporal cohort and separately JPL site cohort, Office001 replication if eligible. No real records in core training. Exclude any historical-use/near-duplicate session. Sort verified eligible sessions per site by connectionTime, hold latest 20% (ceil); cluster by session and sensitivity by site-week. Site-specific denominators; insufficient coverage remains unestimated."
+    },
+    "missingness": "cutoff-causal forward-fill, initial missing values use train-only median by pilot with global train median fallback; no new input channel for legacy parity; mark unsupported cases. Real labels need time-weighted current with >=80% observed coverage in target bin; session end before horizon ineligible; qualify only if ninth pilot issued and known by cutoff. Do not condition forecast eligibility on future command constancy.",
+    "receipts": {
+      "diagnostic_test": "freeze checkpoint, dictionary, donor, selector of comparator, tests, thresholds and independent IDs before access",
+      "repair_test": "freeze all PC_05, PC_06, PC_07 scorers, calibrators, budgets and hashes before one scoring release; archived diagnostic results never provide training examples; freeze triage before any shared outcomes"
+    },
+    "panels_detail": "PC_04 T1 and T2 confirmatory, T3 and T4 secondary simulation stress. T5 is confined to the repair-test release for factual prediction and non-oracle risk triage."
+  },
+  "physical_checks": {
+    "sim_limits": "no observational noise in ground truth; check 0<=SOC<=1, monotone delivered energy, I>=0, I<=pilot and V*I/1000<=max_power with numeric tolerances, consistency with any declared supply limit",
+    "current_tol_A": 0.00001,
+    "energy_tol_kWh": 0.000001,
+    "identity_hook_tol_A": 0.00001,
+    "null_window_A": 0.05,
+    "active_window_A": 0.5,
+    "binding": "active: battery limit active on target interval and |clean delta|>=0.50 A; nonbinding: both worlds strictly pilot-limited through interval with slack and |clean delta|<=0.05 A; other/borderline kept as separate and in all-assigned analysis Slack means the unconstrained instantaneous battery acceptance exceeds the fixed pilot by the registered current tolerance throughout the integration segment, including any taper transition.",
+    "identifiability": "enumerate the allowed finite physics catalogue at fixed observed command schedule. Compare clean prefix signatures on observed positions only, including alternative hidden capacity and nuisance settings. RMS tolerance 2*meter SD (floor SD=0.14 A). Identifiable if only one target level remains, partial if more than one but fewer than all admissible levels, otherwise unidentifiable. Fewer than 4 observed readings: insufficient. The training tagger has no access to held-out conditions; final oracle labels never enter predictor or acquisition inputs. For final scoring the candidate catalogue contains the union of registered physics possibilities, including nuisance and capacity alternatives, without using the true panel name to exclude alternatives. Development may enumerate only admissible development hypotheses. This measures finite-catalogue recoverability under the measured prefix.",
+    "energy_balance": "kWh change = mean current A * voltage V * interval minutes / 60000."
+  },
+  "intervention": {
+    "worlds": [
+      "W00=base",
+      "W10=target m only",
+      "W01=nuisance n only",
+      "W11=both"
+    ],
+    "joint_donor": "use representation of W11 to transfer m to W00; score against I10-I00; repeat roles reversed, score n against I01-I00; also patch m from W01 for a nuisance-only null",
+    "single_donor": "use W10 to W00; reference I10-I00",
+    "interaction": "I11-I10-I01+I00 in A; do not assume additivity",
+    "directions": "S/T, S/P, T/P, both target orders equally; root remains one observation",
+    "projector": "h'=h_base+U_m U_m^T(h_donor-h_base); primary final encoder forecast token rank 4; Q columns orthonormal for each mechanism, inter-mechanism overlap allowed",
+    "discovery": "Freeze base. Ridge probe alpha 2 plus root-level label shuffle; fit U_m on method_fit via counterfactual loss (Adam lr=0.001, 200 steps, batch 64, QR basis). Use single and mixed donor targets equally; use discovery data only. Ranks 1,2,8 and alternate connected hooks are sensitivity analyses.",
+    "control_ids": [
+      "C_NOOP",
+      "C_IDENTITY",
+      "C_RANDOM_RANK",
+      "C_MATCHED_NORM",
+      "C_LABEL_SHUFFLE",
+      "C_OTHER_LOCATION",
+      "C_WRONG_MECHANISM",
+      "C_FULL_DONOR",
+      "C_OBS_RIDGE",
+      "C_SHARED_R4",
+      "C_INPUT_TWIN",
+      "C_COMPLEMENT"
+    ],
+    "random_control": "16 Gaussian-QR rank-4 projectors per model seed, fixed sequence. Average individual losses, do not ensemble outputs. Matched norm uses a random direction rescaled per case to ||P_m(d-b)||.",
+    "nontrivial_rescue": "On shared simulator stress cases, unrepaired predictor raw error >=2 A under a corrupted prefix, retain same physical future truth. Donor is a distinct simulated trajectory with shared target level and different feasible nuisance level and independent meter noise. Select by target match plus observable prefix distance, without target outcome; never use the original clean activation. Compare no patch, wrong mechanism, matched norm, full donor; apply same subset to every arm. Oracle-assisted, secondary.",
+    "shortcut_details": "C_OBS_RIDGE fits separate alpha=2 regressions by requested cause on the same paired observed features [x_base,x_donor,x_donor-x_base]. C_SHARED_R4 uses the leading four singular vectors of pooled discovery activation differences across causes. C_OTHER_LOCATION uses the pre-attention last observed token with a verified nonzero path to the output. A past post-encoder token that cannot feed the head is a structural-zero harness check only.",
+    "manifold": "Primary swap strength is 1.0. Report 0,0.5,1.0,1.5 sweep, nearest-neighbor distance vs discovery activations, norm and saturation. Flag above dev clean 99th percentile without deleting cases. Compare factual necessity by resampling target projection in clean examples vs a matched-rank/norm perturbation and report off-target harm; treat as supporting evidence.",
+    "wrong_axis": "On W11 to W00 with m requested, use U_n for the nuisance changed in W11, then score exactly the same target I10-I00. Reverse in the counterbalanced condition.",
+    "shuffled_alignment": "Shuffle requested mechanism labels across discovery root bundles within design strata, preserve donors, target deltas and the number of examples, then refit at same rank and training budget.",
+    "perturbation_primary": "Gauss-QR and shuffle/control seeds are deterministic domain-separated hashes of protocol, control name and original seed; no best-of-random selection. Inferences for C_RANDOM_RANK average per-projection loss."
+  },
+  "repair_arms": {
+    "R_CONTINUE_TAPER4D": "L_full + taper-only paired-output delta MSE, loss evaluated on exact taper edges, original output supervision and rank-4 evaluation retained",
+    "R_GENERIC": "base factual MSE only; donor inputs/labels present in same manifest, masked from loss",
+    "R_AUGMENT": "L_full = mean factual MSE over all four simulated worlds",
+    "R_PHYSICS": "L_full + equally weighted mean squared raw violations of known zero/pilot limits, in scaled current units",
+    "R_PAIRED_ALL": "L_full + paired-output delta MSE on every one-factor edge (all three mechanisms); same available worlds and labels",
+    "R_MULTI_MECH": "L_full + IIT-style MSE of patched-minus-base prediction against simulator one-factor delta, including crossed donor; equal weight single/cross and mechanism. Only original predictor parameters updated; per-seed U frozen."
+  },
+  "acquisition": {
+    "arms": [
+      "S_RANDOM",
+      "S_ERROR",
+      "S_OBSERVABLE",
+      "S_DIAGNOSTIC"
+    ],
+    "pool": "4096 new train_discovery selector-pool roots, one offered four-world bundle per root; known base factual historical outcome available to all. Final partitions and acquisition-bank counterfactual answers are hidden from scorers.",
+    "fraction": 0.2,
+    "k_roots": 819,
+    "incremental_counterfactual_labels_per_selected_root": 3,
+    "common_repair_loss": "R_PAIRED_ALL",
+    "selection": "random deterministic hash; absolute frozen factual error; observable-only ridge(alpha=2) predicts mean counterfactual-effect error from cutoff observations, factual residual and offered mechanism IDs; diagnostic ridge uses those same features plus frozen projections/probe scores. Discovery-only 5-fold root cross-fitting for target/score design; final scorer fits all method_fit. Deterministic tie by hashed root ID. Log selected IDs, overlap, label calls, training-use manifests; pay for any rejected/failed labels.",
+    "strongest_baselines": [
+      "S_RANDOM",
+      "S_ERROR",
+      "S_OBSERVABLE"
+    ],
+    "selector_features": "Observable features include pre-action historical base residual on the completed pool session, known pilot and prefix summaries, offered mechanism IDs and base forecast; diagnostic features add centered projection norms and frozen probe outputs. Use out-of-fold discovery predictions/dictionaries for score-target generation (same folds for all arms, hash by root), refit for the independent pool. No candidate counterfactual outcome is used in scoring.",
+    "planned_incremental_label_count_per_arm": 2457
+  },
+  "triage": {
+    "goal": "predict whether fixed base one-step factual absolute forecast error is >=2 A; select for review under limited capacity",
+    "event_threshold_A": 2,
+    "review_fraction": 0.2,
+    "comparison": [
+      "seeded random",
+      "observable-only logistic risk",
+      "same logistic risk plus internal features"
+    ],
+    "inputs": "normal predictor features plus frozen projection summaries from own prefix only; factual outcome at current cutoff is not yet available. Fit logistic L2 C=1 on discovery. Calibrate by sigmoid on calibration.",
+    "priority": "top ceil(0.20*N) per site or simulated panel, ties hashed, ranking evaluates every eligible case; abstention is a separate classification decision",
+    "metrics": [
+      "precision@20%",
+      "recall@20%",
+      "AUPRC",
+      "Brier for factual error",
+      "coverage versus risk",
+      "abstention rate",
+      "per-cause macro-F1 on identifiable simulation only"
+    ],
+    "uncertainty": "session bootstrap for field, never self-label a hidden field mechanism",
+    "abstention": "unsupported physical/observational range flagged, fewer than 4 historical readings -> insufficient; insufficient when max calibrated cause probability <0.70; all forecastable cases remain in overall risk-ranking denominator. The local-sensitivity cause assessment is distinct from risk of a future large factual error; never suppress the latter ranking solely due to ambiguous cause.",
+    "observable_model": "Observable predictors use issued pilot, pilot changes, last measured current, prefix slope/dispersion, max and mean pilot-current gap, known missingness, and fixed predictor output. Internal additions are rotation-invariant centered projection norms and frozen probe predictions. Centering and standardization use discovery data only.",
+    "cause_labels": "Simulation-only cause hypothesis is the dominant local sensitivity of future current to one of the three registered levers. Reintegrate paired plus/minus changes from history origin (s0 ±0.01, transition_soc ±0.01, max acceptance ±1 A); compare half absolute current differences. Require largest >=0.50 A and lead over second >=0.10 A, otherwise label ambiguous. Use a discovery-only multinomial logistic head and calibration-only scalar temperature. Do not train it to guess which randomized intervention was assigned. Report classification accuracy/macro-F1 only with oracle reference at simulation review; in field report predicted risk of observed future error and abstention.",
+    "repetitions": "Use the matching frozen base seed as the common severe-error reference across all triage scorers, report seed-wise scores. For the simulated dominant-sensitivity readout calibrate temperature only on calibration. In field, unavailable hidden-cause truth yields no cause-accuracy row."
+  },
+  "hypotheses": [
+    {
+      "id": "H1",
+      "partition": "diagnostic_test",
+      "family": "diagnosis",
+      "claim": "Rank-4 alignment reproduces independent matched single-mechanism current effects",
+      "estimand": "A_SWAP minus mean loss of C_RANDOM_RANK for equal-weight identifiable, binding T1 and T2 cells and mechanisms",
+      "components": [
+        [
+          "pooled_difference_A",
+          "<",
+          -0.1
+        ],
+        [
+          "each_of_three_mechanism_difference_A",
+          "<",
+          0
+        ]
+      ]
+    },
+    {
+      "id": "H2",
+      "partition": "diagnostic_test",
+      "family": "diagnosis",
+      "claim": "selectivity with nonbinding and target-nuisance separation",
+      "components": [
+        [
+          "mean_abs_false_effect_natural_nonbinding_T1_T2_A",
+          "<",
+          0.25
+        ],
+        [
+          "T2_mixed_donor_MAE_minus_wrong_mechanism_A",
+          "<",
+          -0.05
+        ],
+        [
+          "T2_mixed_donor_MAE_minus_best_dev_shortcut_A",
+          "<",
+          0
+        ]
+      ],
+      "shortcut_candidates": [
+        "C_FULL_DONOR",
+        "C_OBS_RIDGE",
+        "C_SHARED_R4"
+      ],
+      "shortcut_selection": "lowest MAE on dev proxy crossed donors; tie order as listed; higher-confidence structural claim also reports every comparator",
+      "crossed_population": "All oracle-identifiable target, binding W00/W10; both |I10-I00| and |I01-I00| >0.05 A. No sign filtering; report all assigned and reason denominators."
+    },
+    {
+      "id": "H3L",
+      "partition": "repair_test",
+      "family": "repair",
+      "claim": "incremental value of interchange training on OOD forecasts",
+      "candidate": "R_MULTI_MECH",
+      "comparators": [
+        "R_CONTINUE_TAPER4D",
+        "R_PAIRED_ALL"
+      ],
+      "components": [
+        [
+          "T2_T3_T4_macro_delta_vs_each_A",
+          "<",
+          -0.1
+        ],
+        [
+          "T1_delta_vs_each_A",
+          "<",
+          0.1
+        ]
+      ],
+      "additional": "report R_GENERIC, R_AUGMENT and R_PHYSICS. A claim of best method also requires comparison with every named arm."
+    },
+    {
+      "id": "H3S",
+      "partition": "repair_test",
+      "family": "repair",
+      "claim": "incremental value of internal features for label selection",
+      "candidate": "S_DIAGNOSTIC",
+      "comparators": [
+        "S_RANDOM",
+        "S_ERROR",
+        "S_OBSERVABLE"
+      ],
+      "components": [
+        [
+          "T2_T3_T4_macro_delta_vs_each_A",
+          "<",
+          -0.1
+        ],
+        [
+          "T1_delta_vs_each_A",
+          "<",
+          0.1
+        ]
+      ]
+    }
+  ],
+  "statistics": {
+    "direction": "treatment minus comparator for MAE, negative is beneficial",
+    "forecast_primary": "raw current MAE on factual base world per independent root, equal T2,T3,T4 weight, equal subcase weights for T3/T4",
+    "secondary": [
+      "per-stratum MAE",
+      "worst stratum MAE",
+      "signed bias",
+      "direction agreement at |reference effect|>=0.50 A",
+      "frequency |error|>2 A",
+      "energy MAE",
+      "unclipped and common observable-clipped violations",
+      "energy balance",
+      "seed-level results"
+    ],
+    "aggregation": "average repeat windows/donors within each root and predeclared cell, then roots within cell, equal weights across populated planned cells; a missing primary cell makes the composite unestimable (no redistribution). Average three fixed training-seed losses; CI is conditional on those seeds.",
+    "levels": {
+      "familywise_alpha_total": 0.05,
+      "diagnosis_alpha": 0.025,
+      "repair_alpha": 0.025,
+      "interval_level": 0.95,
+      "bootstrap_draws": 10000,
+      "bootstrap_seed": 20261121
+    },
+    "inference": "paired root cluster bootstrap stratified by disjoint T panels and fixed subshift strata when applicable, carrying all arms/seeds/variables. Report two-sided percentile 95% intervals; one-sided boundary-centered bootstrap p-values for confirmatory component margins, maximum p within conjunctive hypothesis, Holm within each of two preallocated families. Untestable component: no claim. Degenerate bootstrap without a valid uncertainty bound: mark inconclusive.",
+    "planning": {
+      "method": "precision, not promised power",
+      "pilot_roots_per_dev_proxy": 128,
+      "planned_n_per_sim_panel_per_partition_grid": [
+        256,
+        512,
+        1024,
+        2048,
+        4096
+      ],
+      "pretest_critical_z": 2.24,
+      "desired_halfwidth_A": 0.05,
+      "minimum_eligible_roots_per_required_cell": 64,
+      "rule": "On dev proxy compute paired root-level bootstrap SE at reference n0=128 roots per applicable proxy panel; project SE(n)=SE(n0)*sqrt(n0/n). For each final partition take smallest grid N at which every main component has projected 2.24*SE(n)<=0.05 A and projected eligible N per required cell >=64. No final reads for sizing. If impossible use maximal feasible registered grid as estimation only for unqualified claims, disclose precision; exact sizes in receipts. Do not append roots after outcome access. The same minimum of 64 distinct eligible roots also applies to each required cell in the independently scored dataset; failure of this realized coverage condition makes that claim estimation-only.",
+      "proxy_definition": "Develop on T1-like controls; for T2 proxy reserve internal SOC/acceptance combinations inside allowed training support for the pilot run; for T3 proxy omit an interior level from that pilot fit; for T4 proxy use 0.35 A meter SD or one missing history value. Real T2/T3/T4 configurations never participate in model selection or sizing. For a zero eligible count at pilot, do not forecast positive coverage.",
+      "halfwidth_scope": "The 0.05 A target applies to all ampere-valued primary contrasts, including the individual mechanism signs and selectivity. At most 4096 ordinary roots per panel per partition. The precision estimate is conditional on development proxy resemblance."
+    },
+    "operational": "Report counts of invalid simulations, exclusions and scoped missing labels; common input-cohort rules decided before predictions. Candidate output failure never silently pairwise-dropped; with incomplete/nonfinite primary output, no confirmatory superiority for that candidate. Record seed dispersion, site-week sensitivity where possible.",
+    "physical_guardrail": "Report raw and equally clipped observable current-bound violation rates by panel versus each comparator. Flag any increase in the raw rate with an interval wholly above zero; describe an accuracy/physical-consistency tradeoff if flagged. Worst-group effects and physical consistency are reported alongside every forecast claim.",
+    "margins_interpretation": "0.10 A is a prospective usefulness threshold near the archived 0.1135 A absolute taper gain. 0.25 A is half the chosen active threshold. These are study criteria, not fleet requirements.",
+    "inference_detail": "Orient each contrast g so smaller is better and use boundary b for H0:g>=b. For B=10000 resamples, one-sided p=(1+count[g_star - g_hat <= g_hat - b])/(B+1). All arms share bootstrap indices. Report component estimates/intervals and family-adjusted conclusions."
+  },
+  "resources": {
+    "external_spend_ceiling_USD": 0,
+    "device_concurrency": 1,
+    "reference": "CPU first for tiny model; one verified GPU slot only when selected for a whole matched study; same backend/thread count for compared arms.",
+    "budget_views": [
+      "fixed labels/200 updates",
+      "matched measured end-to-end wall-time; separate CPU/GPU/memory/label counts"
+    ],
+    "matched_time": "one common machine. Per-seed and per-study cap = median of 3 dev timings of R_CONTINUE_TAPER4D (loss) or S_ERROR (acquisition) at 200 updates, including data preparation, discovery/alignment and scoring when required under a common from-scratch accounting policy. Use eligible fixed checkpoints every 25 updates, at most 200. Include offline fit cost that the comparator would not incur; immutable shared pretraining costs symmetrically allocated. If no checkpoint fits, mark infeasible. Costs not added across units.",
+    "fail_policy": "retries for mechanical failure only; no new random seeds or model choices. Record costs and failures including validation, calibration, cold/warm timing and stored-output replay.",
+    "cost_matching_scope": "Reference timings use the dev proxy training workload with final-scale counts and the same backend. For per-arm matched-time results start the clock before arm-specific preprocessing and stop after the last affordable checkpoint plus reserved common scoring time. Reserve identical fixed evaluation time using a development timing estimate; report measured end-to-end overrun explicitly. No extra checkpoint fits at a smaller cost are inferred from the fixed-update table."
+  },
+  "evidence": {
+    "experiment_ids": [
+      "PC_00_ASSET_CONTRACT",
+      "PC_01_DATA_PHYSICS",
+      "PC_02_PILOT",
+      "PC_03_FROZEN_ALIGNMENT",
+      "PC_04_LOCKED_INTERVENTION",
+      "PC_05_REPAIR_LOSS",
+      "PC_06_ACQUISITION",
+      "PC_07_NONORACLE_TRIAGE",
+      "PC_08_OPTIONAL_TRANSFER"
+    ],
+    "deferred": [
+      "PC_08_OPTIONAL_TRANSFER (GRU then separately registered video if justified)",
+      "combined new selector plus new loss; separate future registration"
+    ],
+    "required_before_execution": [
+      "actual source/data and exposure manifest",
+      "development-only variance and cost measurement",
+      "schema-valid per-partition rootkit freeze receipts with hashes, prior exposure and access log"
+    ],
+    "record": [
+      "source/data/split/model/projector/config hashes",
+      "start/stop cutoffs and sessions",
+      "all paired predictions including negatives",
+      "off-support trace and controls",
+      "selected root and acquired-label receipts",
+      "seed-specific outcomes and resource log",
+      "stored-output replay"
+    ],
+    "new_experiment_runs": 0,
+    "measured_results": [],
+    "actual_final_N": null,
+    "actual_hours": null,
+    "freeze_receipt_sha256": {
+      "diagnostic_test": null,
+      "repair_test": null
+    },
+    "experiment_to_panel": {
+      "PC_00_ASSET_CONTRACT": "metadata",
+      "PC_01_DATA_PHYSICS": "train-side",
+      "PC_02_PILOT": "dev-only",
+      "PC_03_FROZEN_ALIGNMENT": "discovery and dev",
+      "PC_04_LOCKED_INTERVENTION": "diagnostic_test",
+      "PC_05_REPAIR_LOSS": "repair_test",
+      "PC_06_ACQUISITION": "repair_test",
+      "PC_07_NONORACLE_TRIAGE": "repair_test jointly with PC_05/06",
+      "PC_08_OPTIONAL_TRANSFER": "deferred"
+    },
+    "reproduction_rule": "Legacy verifier in its pinned CPU environment: 1536 pairs for every archived all-row, fixed controls atol 1e-7 A, rank4 atol 0.02 A and same improvement direction for all three seeds. Reproduction uses the archived generator only; train the new experiment's initial checkpoints from scratch on allowed in-range roots."
+  },
+  "sources": {
+    "common_root": "https://chatgpt.com/library?file_id=libfile_fde3_f-bbdee131a94881918b94e9d25f3d6289_ff6a3d996f2c8191b0fad313f27925d8&account_id=personal",
+    "branch_handoff": "https://chatgpt.com/library?file_id=libfile_fde3_f-f623219800488191aac45f6235c8f0c6_ff6a3d996f2c8191b0fad313f27925d8&account_id=personal",
+    "twin_model": "https://github.com/ReviveCoding/TwinResolve/blob/8ea4e5dc99c44f96eac00d317809760beea245d6/experiments/interventions/TwinResolve/src/physical.py",
+    "twin_generator": "https://github.com/ReviveCoding/TwinResolve/blob/8ea4e5dc99c44f96eac00d317809760beea245d6/experiments/transfer/TwinResolve_Research_Transfer/src/patching.py",
+    "twin_verifier": "https://github.com/ReviveCoding/TwinResolve/blob/8ea4e5dc99c44f96eac00d317809760beea245d6/tools/verify_transformer.py",
+    "twin_reference": "https://github.com/ReviveCoding/TwinResolve/blob/8ea4e5dc99c44f96eac00d317809760beea245d6/evidence/interventions/reference.csv",
+    "acn_sim": "https://acnportal.readthedocs.io/en/latest/acnsim/models.html",
+    "acn_data": "https://ev.caltech.edu/dataset",
+    "das": "https://proceedings.mlr.press/v236/geiger24a.html",
+    "iit": "https://proceedings.mlr.press/v162/geiger22a.html",
+    "activation_patching": "https://proceedings.iclr.cc/paper_files/paper/2024/hash/06a52a54c8ee03cd86771136bc91eb1f-Abstract-Conference.html",
+    "patch_illusion": "https://proceedings.iclr.cc/paper_files/paper/2024/hash/70b8505ac79e3e131756f793cd80eb8d-Abstract-Conference.html",
+    "holm": "https://www.ime.usp.br/~abe/lista/pdf4R8xPVzCnX.pdf",
+    "world_mechanics": "https://worldmechanics.ai/blog/physical-intelligence-through-interpretability/"
+  }
+}
