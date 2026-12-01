@@ -96,7 +96,8 @@ def outputs(model,d,U,short,shared,seed,sensitivity_outputs=False,others=None):
     for suffix,don,features in [('single',w,obs[-2]),('mixed',3,obs[-1])]:
         delta=h[i,don]-base
         def effect(v):return (read(model,base+v)-y0).reshape(sh)
-        target=effect(proj(delta,U[m]))
+        target_delta=proj(delta,U[m])
+        target=effect(target_delta)
         out['swap_'+suffix]=target
         out['wrong_'+suffix]=effect(proj(delta,U[n]))
         out['C_FULL_DONOR_'+suffix]=effect(delta)
@@ -108,16 +109,17 @@ def outputs(model,d,U,short,shared,seed,sensitivity_outputs=False,others=None):
             out[name+'_'+suffix]=vals.reshape(sh)
         rr=rng('rank_control',seed)
         tar=d['y'][i,w]-d['y'][i,0]
+        target_norm=np.linalg.norm(target_delta,axis=1)
         randerr=[]; normerr=[]
         for v in range(16):
             u=np.linalg.qr(rr.normal(size=(24,4)))[0].astype(np.float32)
             vv=proj(delta,u); eff=effect(vv)
             randerr.append(np.abs(eff-tar.reshape(sh)))
-            nv=vv*(np.linalg.norm(proj(delta,U[m]),axis=1)/np.maximum(1e-12,np.linalg.norm(vv,axis=1)))[:,None]
+            nv=vv*(target_norm/np.maximum(1e-12,np.linalg.norm(vv,axis=1)))[:,None]
             normerr.append(np.abs(effect(nv)-tar.reshape(sh)))
         out['randerr_'+suffix]=np.mean(randerr,axis=0);out['normerr_'+suffix]=np.mean(normerr,axis=0)
         if others is not None:
-            out['complement_'+suffix]=effect(delta-proj(delta,U[m]))
+            out['complement_'+suffix]=effect(delta-target_delta)
             for name,v in others.items():
                 if name=='alternate':
                     z=tensor(d['x'][i,0]);bs=encode(model,d['x'][i,0],"pre");ds=encode(model,d['x'][i,don],"pre")
@@ -129,7 +131,7 @@ def outputs(model,d,U,short,shared,seed,sensitivity_outputs=False,others=None):
                     out[name+'_'+suffix]=(np.array(vals)-y0).reshape(sh)
                 else:out[name+'_'+suffix]=effect(proj(delta,v[m]))
             for scale in (0.,.5,1.5):
-                out['scale'+str(scale)+'_'+suffix]=effect(scale*proj(delta,U[m]))
+                out['scale'+str(scale)+'_'+suffix]=effect(scale*target_delta)
         if suffix=='mixed':
             out['nuisance_only']=effect(proj(h[i,2-k]-base,U[m]))
     return out

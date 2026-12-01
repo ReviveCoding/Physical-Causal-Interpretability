@@ -1,15 +1,14 @@
-import sys,json,time,resource,platform
+import json,time
 import numpy as np,pandas as pd,torch
 from data5 import *
 from model5 import *
 from score5 import predict
 from stats5 import load,PANELS
-from anchors5 import make_pair
 from train5 import ARMS,SEEDS
 def details():
-    cc=json.loads((RES/'calibrators.json').read_text()); rows=[];null=[];switch=[];diag=[];ab=[]; interactions=[]; support=[]
+    cc=json.loads((RES/'calibrators.json').read_text()); rows=[];null=[];switch=[];ab=[]; interactions=[]; support=[]
     for law in ['nom','alt']:
-        t=load(PANELS,law,'target');y=t['y'];d=y[:,1:3]-y[:,:1];ax=t['ax'];pi=t['panel'];sub=t['sub'];ood=pi>=2
+        t=load(PANELS,law,'target');y=t['y'];d=y[:,1:3]-y[:,:1];ax=t['ax'];pi=t['panel'];ood=pi>=2
         for p in (1,2,3,4):
             m=pi==p;inter=y[m,3]-y[m,1]-y[m,2]+y[m,0]
             interactions.append(dict(law=law,panel=p,n=int(m.sum()),mean_abs_interaction=np.abs(inter).mean(),p90_abs_interaction=np.quantile(abs(inter),.9),share_abs_ge1=(abs(inter)>=1).mean()))
@@ -30,10 +29,13 @@ def details():
                 m=ood&(ax[:,0]==pair[0])&(ax[:,1]==pair[1])&(d.prod(1)<0)&(abs(d).min(1)>=1)
                 for mode in ('d','product','map'):
                     z=v[mode][m];yy=d[m];ab.append(dict(law=law,seed=key,pair='STP'[pair[0]]+'STP'[pair[1]],method=mode,n=m.sum(),both_sign=(np.sign(z)==np.sign(yy)).all(1).mean(),signed_effect_MAE=abs(z-yy).mean(),magnitude_only_MAE=abs(abs(z)-abs(yy)).mean()))
+            transition_scores={}
+            for base in ('SharedEdges','ParallelSwap'):
+                r=load(PANELS,law,key.replace('SharedSwap',base));fc=abs(r['f']-y[:,0])-abs(v['f']-y[:,0]);sg=(np.sign(v['d'])==np.sign(d)).all(1).astype(float)-(np.sign(r['d'])==np.sign(d)).all(1)
+                transition_scores[base]=(fc,sg)
             for sl,mask in [('release',t['released']),('steady',t['steady']),('other',~(t['steady']|t['released']))]:
                 m=ood&mask&(d.prod(1)<0)&(abs(d).min(1)>=1)
-                for base in ('SharedEdges','ParallelSwap'):
-                    r=load(PANELS,law,key.replace('SharedSwap',base));fc=abs(r['f']-y[:,0])-abs(v['f']-y[:,0]);sg=(np.sign(v['d'])==np.sign(d)).all(1).astype(float)-(np.sign(r['d'])==np.sign(d)).all(1)
+                for base,(fc,sg) in transition_scores.items():
                     switch.append(dict(law=law,seed=key,slice=sl,base=base,n=m.sum(),net=np.mean(((sg[m]>0)&(fc[m]>=.1)).astype(float)-((sg[m]<0)&(fc[m]<=-.1))) if m.any() else None))
     for name,v in [('uncertainty',rows),('natural_nulls',null),('inference_ablations',ab),('interaction',interactions),('support',support),('joint_by_transition',switch)]:pd.DataFrame(v).to_csv(RES/(name+'.csv'),index=False)
     match=[]
@@ -44,11 +46,11 @@ def details():
         match.append(dict(seed=s,retained=int(ok.sum()),total=len(y),compatible_donor_selectivity=(g('1')-g('0')).mean() if ok.any() else None,active_mean_supported_mass=a['matchmass0'].mean(),inactive_mean_supported_mass=a['matchmass1'].mean()))
     pd.DataFrame(match).to_csv(RES/'matched_edit.csv',index=False)
 def check_all():
-    total=0;mx=0.;rec=[];dst=[];lats=[]
+    total=0;mx=0.;rec=[];lats=[]
     for name in PANELS:
         d=readset(name);x,_=materialize(d)
         for i in range(0,len(x),128):
-            u=d['cmd'][i:i+128];n=len(u);z=np.broadcast_to(BANK,(n,*BANK.shape));base=replay(z,u);lv=[]
+            u=d['cmd'][i:i+128];n=len(u);z=np.broadcast_to(BANK,(n,*BANK.shape));base=replay(z,u)
             for k in range(3):
                 hy=z.copy();hy[:,:,k]=z[:,:,k];y=replay(hy,u)[:,:,-1];mx=max(mx,float(abs(y-base[:,:,-1]).max()));total+=n*len(BANK)
             err=np.sqrt(((base[:,:,:8]-x[i:i+128,0,None,:8,1]*32)**2).mean(2)).min(1);rec.extend(err)

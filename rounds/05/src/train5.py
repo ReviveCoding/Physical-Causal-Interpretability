@@ -1,4 +1,4 @@
-import copy,json,sys,time,resource,platform
+import copy,json,time,resource
 import numpy as np,torch
 from torch import nn
 from data5 import *

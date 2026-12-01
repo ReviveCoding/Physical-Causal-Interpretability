@@ -1,4 +1,4 @@
-import argparse,time
+import time
 from pci4io import *
 from physics_core import BANKS,DISC,sim,dataset,observable,losses,available,solve,check_engine
 from physics_run import make_witness

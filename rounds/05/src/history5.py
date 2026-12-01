@@ -1,7 +1,6 @@
 """Enumerate all retrievable historical 40-minute generators before confirming a fresh release."""
-import json,sys
 import numpy as np
-from data5 import ROOT,DATA,RES,savej,signature,sha
+from data5 import DATA,RES,savej,signature,sha
 from legacy_data import setup,simulate
 def roles():
     out=[('parity','T1',128,False,'ordinary')]

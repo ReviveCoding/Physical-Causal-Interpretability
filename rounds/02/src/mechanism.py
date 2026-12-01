@@ -1,6 +1,5 @@
 from itertools import product
-import json
-import numpy as np,pandas as pd,joblib
+import numpy as np,joblib
 from scipy.stats import qmc
 from scipy.special import softmax
 from sklearn.linear_model import Ridge
@@ -56,7 +55,8 @@ def predict_latched(d,bundles):
     acc=[]
     for b in bundles:
         h=encode(b['model'],x);delta=h[:,1]-h[:,0]
-        acc.append(np.column_stack([read(b['model'],h[:,0]+proj(delta,b['U'][d['axis'][:,j]]))-read(b['model'],h[:,0]) for j in (0,1)]))
+        baseline=read(b['model'],h[:,0])
+        acc.append(np.column_stack([read(b['model'],h[:,0]+proj(delta,b['U'][d['axis'][:,j]]))-baseline for j in (0,1)]))
     return np.mean(acc,axis=0)
 
 def physical(d):

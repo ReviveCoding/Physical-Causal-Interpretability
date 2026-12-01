@@ -39,7 +39,9 @@ def dataset(role,panel,n,control=""):
         d["obs"]=np.maximum(0,cur[:,:,:16]+r.normal(0,.28,(n,4,16)))
         d["bms"]=st[:,:,15]+r.normal(0,.01,(n,4));d["capobs"]=d["cap"]+r.normal(0,1,n)
         d["truth"]=cur[:,1:3,-1]-cur[:,0,None,-1]
-    clean,_=integrate(d["q"],d["cap"][:,None],d["gamma"][:,None],d["cmd"][:,None,:])
+        clean=cur
+    else:
+        clean,_=integrate(d["q"],d["cap"][:,None],d["gamma"][:,None],d["cmd"][:,None,:])
     rng=np.random.default_rng(int(sha("pci3event"+role+panel+control)[:13],16))
     d["event"]=clean[:,[0,3],:8]+rng.normal(0,.035,(n,2,8))
     if control=="identity":d["event"][:,1]=d["event"][:,0]
@@ -85,9 +87,10 @@ def solve(pars,cur,st,d,fit,k,misfit,need=False):
         w=softmax(-.5*score);h=b.copy();h[:,axis]=t[:,axis]
         hy,_=sim(h,d["cmd"]);eff=hy[:,-1]-cur[ib,-1];o=np.argsort(eff)
         point=eff[o[min(len(o)-1,np.searchsorted(w[o].cumsum(),.5))]];ok=score<=9
-        preds.append([np.clip(point,eff[ok].min(),eff[ok].max()),eff[ok].min(),eff[ok].max(),misfit])
-        effects.append(eff)
+        lo=eff[ok].min();hi=eff[ok].max()
+        preds.append([np.clip(point,lo,hi),lo,hi,misfit])
         if need:
+            effects.append(eff)
             j=score.argmin();mappings.append((cur[ib[j]],hy[j],b[j],t[j],eff[j]))
     if not need:return np.array(preds)
     common=3-int(sum(d["axis"]));joint=core+diff[:,common];w=softmax(-.5*(joint-joint.min()))

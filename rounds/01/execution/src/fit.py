@@ -1,4 +1,4 @@
-import warnings,time,joblib,sys,json,copy
+import warnings,time,joblib,sys
 import numpy as np,torch
 from scipy.optimize import minimize_scalar
 from scipy.special import softmax
@@ -33,8 +33,9 @@ def fitted_risk(Z,lab,zc,lc):
     return dict(fit=fit,cal=fitcal)
 def risk(obj,z):
     if obj['fit'] is None:return np.full(len(z),obj['const'])
+    if obj['cal'] is None:return obj['fit'].predict_proba(z)[:,1]
     r=obj['fit'].decision_function(z)
-    return obj['cal'].predict_proba(r[:,None])[:,1] if obj['cal'] is not None else obj['fit'].predict_proba(z)[:,1]
+    return obj['cal'].predict_proba(r[:,None])[:,1]
 def train_all(seed,D,cost,base_id='main',lite=False):
     start=time.perf_counter()
     inn,di,ld,pool,dev,cal=[D[k] for k in ('initial','discover','loss','pool','dev','cal')]
@@ -62,7 +63,7 @@ def train_all(seed,D,cost,base_id='main',lite=False):
     vo,vd=sel_vectors(baseline,pool,U,center,probe);so=make_pipeline(StandardScaler(),Ridge(alpha=2)).fit(xo,ys);sd=make_pipeline(StandardScaler(),Ridge(alpha=2)).fit(xd,ys)
     es=np.abs(pool['y'][:,0]-basic(pool,baseline)[:,-1]);scoretime=since(t)
     sv={'S_RANDOM':np.zeros(len(pool['ids'])),'S_ERROR':es,'S_OBSERVABLE':so.predict(vo),'S_DIAGNOSTIC':sd.predict(vd)}
-    results={};runlog={};qualified={};selector_ids={};frozen={}
+    results={};qualified={};selector_ids={}
     inputs={}
     for name in SELECT:
         tt=time.perf_counter()
@@ -97,15 +98,16 @@ def train_all(seed,D,cost,base_id='main',lite=False):
                 _,tt,_=repair(baseline,d,U,seed,'R_PAIRED_ALL' if a in SELECT else a)
                 arr.append(timer[a]['overhead_s']+tt[-1][1])
         timer[a]['reference_dev_repeats_s']=arr
-    zz=basic(di,baseline,h);cc=basic(cal,baseline);ch=encode(baseline,cal['x'][:,0])
+    ch=encode(baseline,cal['x'][:,0]);zz=basic(di,baseline,h);cc=basic(cal,baseline,ch)
     label=(np.abs(di['y'][:,0]-zz[:,-1])>=2).astype(int)
     clabel=(np.abs(cal['y'][:,0]-cc[:,-1])>=2).astype(int)
     X=np.column_stack([zz,extra(h,U,center,probe)]);XC=np.column_stack([cc,extra(ch,U,center,probe)])
     tri=[fitted_risk(zz,label,cc,clabel),fitted_risk(X,label,XC,clabel)]
     cause=sensitivity(di);ccause=sensitivity(cal)
     cm=make_pipeline(StandardScaler(),LogisticRegression(C=1,max_iter=1000)).fit(X,cause)
+    logits=cm.decision_function(XC);known_causes=set(ccause)<=set(cm.classes_)
     def temp_loss(T):
-        logits=cm.decision_function(XC);return log_loss(ccause,softmax(logits/T,axis=1),labels=cm.classes_) if set(ccause)<=set(cm.classes_) else 1e6
+        return log_loss(ccause,softmax(logits/T,axis=1),labels=cm.classes_) if known_causes else 1e6
     temp=float(minimize_scalar(temp_loss,bounds=(.2,8),method='bounded').x)
     base.update(repairs=results,tri=tri,cause=cm,temp=temp,scorers=(so,sd),timings=timer,base_train_s=common,alignment_s=ucost,discovery_oof_s=oofcost)
     if not lite:

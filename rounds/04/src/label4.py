@@ -1,19 +1,25 @@
 import argparse,time,joblib,torch
 from pci4io import *
-from altlaw import render,integrate2
+from altlaw import render
 from data import setup,take
 from labels import obs,signature,blockset,metrics,evaluate
 from models import repair
 METHODS=('random','random_blocks','diversity','batch_gain','batch_gain_diverse')
+def diverse_picks(z,score,count=7):
+    """Greedy diversity without materializing every pair of block distances."""
+    picks=[];nearest=None
+    for _ in range(count):
+        rank=score.copy()
+        if picks:
+            distance=np.sqrt(((z-z[picks[-1]])**2).mean(1))
+            nearest=distance if nearest is None else np.minimum(nearest,distance)
+            rank+=.7*nearest
+        rank[picks]=-np.inf;picks.append(int(rank.argmax()))
+    return picks
 def ranks(f,order,scorer):
     b=blockset(f,order)
     sig=signature(f,b);score=scorer.predict(sig);z=(sig-sig.mean(0))/np.maximum(sig.std(0),1e-4)
-    dist=np.sqrt(((z[:,None]-z[None,:])**2).mean(2));score=(score-score.mean())/max(1e-8,score.std())
-    picks=[]
-    for j in range(7):
-        rank=score.copy()
-        if picks:rank+=.7*np.min(dist[:,picks],axis=1)
-        rank[picks]=-np.inf;picks.append(int(rank.argmax()))
+    score=(score-score.mean())/max(1e-8,score.std());picks=diverse_picks(z,score)
     cells=np.column_stack([np.digitize(f[:,0],[1,5,12,20,28]),np.digitize(f[:,4],[-2,-.2,.2,2]),np.digitize(f[:,5],[12,20,28]),np.digitize(f[:,10],[.5,2])])
     _,inv=np.unique(cells,axis=0,return_inverse=True);seen={};counts=[]
     for i in order:

@@ -1,5 +1,4 @@
 from net6 import *
-from sklearn.neighbors import NearestNeighbors
 from inverse5 import PB,general,solve
 from model5 import BANK,replay
 from scipy.special import softmax
@@ -39,8 +38,8 @@ def evaluate(m,mi,entry,init,aux,d,u,variant,don,ok):
  base,zz,b,y=matrices(d,m,u,variant);j=entry['site'];z=zz[:,:,j];bs=entry['bases'];f=out(m,tt(base)).numpy();res={'native':f}
  for name in entry['adapters']:res['ad_'+name]=apply_adapter(m,entry,name,base,z,b)
  # post-fit read/write diagnostics: zero write equals native. Permute calibration read coordinates within matching schedule only.
- ac=entry['adapters']['target'];bperm=np.array(z); cc=32 if isinstance(u,np.ndarray) else u
- bankz,bankb=aux['conditional'][cc]
+ bperm=np.array(z); cc=32 if isinstance(u,np.ndarray) else u
+ bankz,_=aux['conditional'][cc]
  for i in range(len(z)):
   ix=(int(d['ids'][i][:12],16)%len(bankz)); bperm[i]=bankz[ix,np.arange(z.shape[1])%2]
  res['ad_read_replaced']=apply_adapter(m,entry,'target',base,bperm,b)
@@ -57,10 +56,10 @@ def evaluate(m,mi,entry,init,aux,d,u,variant,don,ok):
   xx=x[...,:2].reshape(len(x),4,18);pair=np.c_[xx[:,0],xx[:,3],xx[:,3]-xx[:,0]];reg=joblib.load(ROOT/'fit/mixed_ridge.pkl')
   res['mixed_ridge']=np.stack([reg[name].predict(pair) for name in ['P','S' if d['g'][0]=='mixS' else 'T']],1)
   return res
- delta=z-z[:,::-1];P=bs['P'];vec=(delta@P)@P.T;erased=edit(m,base,j,-vec);res['erase']=erased
+ delta=z-z[:,::-1];P=bs['P'];vec=(delta@P)@P.T;vec_norm=norm(vec);erased=edit(m,base,j,-vec);res['erase']=erased
  for name in ['pooled','wrong','grad','rand','shuffle','S','T']:
-  U=bs[name];v=(delta@U)@U.T;length=np.minimum(np.minimum(norm(v),norm(vec)),aux['cap']);res['len_'+name]=length[:,:,0]
-  res['equalT_'+name]=edit(m,base,j,-vec*length/np.maximum(norm(vec),1e-12));res['equalV_'+name]=edit(m,base,j,-v*length/np.maximum(norm(v),1e-12));res['full_'+name]=edit(m,base,j,-v)
+  U=bs[name];v=(delta@U)@U.T;v_norm=norm(v);length=np.minimum(np.minimum(v_norm,vec_norm),aux['cap']);res['len_'+name]=length[:,:,0]
+  res['equalT_'+name]=edit(m,base,j,-vec*length/np.maximum(vec_norm,1e-12));res['equalV_'+name]=edit(m,base,j,-v*length/np.maximum(v_norm,1e-12));res['full_'+name]=edit(m,base,j,-v)
  res['fullsegment']=edit(m,base,j,-delta)
  for frac in [.25,.5,.75]:res['dose_'+str(frac)]=edit(m,base,j,-vec*frac)
  if don is not None:
@@ -91,6 +90,8 @@ def evaluate_main(mode):
  rank=json.loads((ROOT/'fit/selection.json').read_text())['rank'];rs=[1,rank];regs=joblib.load(ROOT/'fit/reg.pkl');supportbank=joblib.load(ROOT/'fit/support.pkl')
  if mode=='final':assert (ROOT/'freeze.json').is_file();names=['A','B','ordinary','fixed','eqA','eqP','noise','id','blind','mixS','mixT']
  else:names=['calibration']
+ # Models and fitted axes are immutable throughout this scoring run.
+ fitted={}
  for name in names:
   role='final_'+name if mode=='final' else name;d=load(role)
   variants=['base','alt','noisy','missing'] if name in ['A','B','ordinary'] else ['base']
@@ -98,7 +99,9 @@ def evaluate_main(mode):
    for cmd in ([24] if name=='fixed' else [32] if name.startswith('mix') else [8,32,'real'] if name in ['ordinary','calibration'] else [8,32]):
     u=d['u'] if cmd=='real' else cmd;key=f'{name}_{variant}_{cmd}';same=common(d,u,variant,regs);np.savez_compressed(DOUT/(key+'_common'),**same)
     for seed in S:
-     m,mi=model(seed),model(seed,'init');e=joblib.load(ROOT/'fit'/f'axis_{seed}.pkl');xa=dataset(d,u,variant)[0];paired=model(seed,'model');same_paired=out(paired,tt(get(paired,xa)[0])).numpy()
+     if seed not in fitted:
+      fitted[seed]=(model(seed),model(seed,'init'),joblib.load(ROOT/'fit'/f'axis_{seed}.pkl'),model(seed,'model'))
+     m,mi,e,paired=fitted[seed];xa=dataset(d,u,variant)[0];same_paired=out(paired,tt(get(paired,xa)[0])).numpy()
      don=None;ok=None
      if name in ['A','B','calibration'] and variant=='base' and cmd!='real':
       donor1=load('donor_'+role);donor2=load('null_'+role);don=[get(m,dataset(v,u)[0])[1] for v in [donor1,donor2]];ok=load('donormeta_'+role)['ok']

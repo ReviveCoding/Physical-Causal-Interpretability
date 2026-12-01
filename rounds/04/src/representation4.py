@@ -6,7 +6,7 @@ from sklearn.linear_model import Ridge
 from pci4io import *
 from altlaw import integrate2
 from physics_core import BANKS,sim,observable,losses,solve
-from mechanism_data import generate,integrate
+from mechanism_data import generate
 from hybrid import encode_input
 from models import encode,read,proj
 
