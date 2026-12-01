@@ -1,8 +1,7 @@
-import json,sys
-from pathlib import Path
+import json
 import numpy as np,pandas as pd
 from scipy.stats import beta
-from data5 import ROOT,RES,DATA,savej
+from data5 import ROOT,RES,savej
 PRED=RES/'predictions';SEEDS=(17,43,97)
 ARMS=('LegacyAllEdges','LegacyTaper','ParallelEdges','ParallelSwap','SharedEdges','SharedSwap')
 PANELS=('final_T1','final_T2','final_T3','final_T4')
@@ -34,7 +33,7 @@ class Family:
     def finish(self):
         if not self.items:return []
         # Each column represents one masked mean. Reuse root draws jointly for all estimands.
-        keymap={};groups={}
+        groups={}
         for idx,(_n,v,conds,*_) in enumerate(self.items):
             for j,m in enumerate(conds):
                 key=np.packbits(m).tobytes()
@@ -119,13 +118,12 @@ def process(kind):
                 mask=(axes==k)&active;conds.append(mask.any(1)&ood);gt.append((gain*mask[:,None,:]).sum(2))
             for k in range(3):fam.add('M_wrong_axis_'+str(k),gt[k],[conds[k]],.05)
             # The registered gate uses equally weighted target-axis effects, with correlated root draws.
-            subfam=Family(B)
             # Add this mixed-mask estimand via a per-root normalized coefficient plus a common-draw bootstrap.
             bvec=[];per=[]
             for k,m in enumerate(conds):
-                ix=np.where(m)[0];per.append(gt[k][m].mean(0));bb=[]
+                ix=np.where(m)[0];per.append(gt[k][m].mean(0));bb=[];values=gt[k][m].mean(1).astype('f')
                 for st in range(0,10000,200):
-                    w=np.ascontiguousarray(B[st:st+200,ix],dtype='f');bb.extend((w@gt[k][m].mean(1).astype('f'))/w.sum(1))
+                    w=np.ascontiguousarray(B[st:st+200,ix],dtype='f');bb.extend((w@values)/w.sum(1))
                 bvec.append(bb)
             bb=np.mean(bvec,0);sv=np.mean(per,0);lc=np.quantile(bb,.05)
             tests.append(dict(test='M_wrong_axis',value=sv.mean(),lcb95=lc,lo95=np.quantile(bb,.025),hi95=np.quantile(bb,.975),seed_values=sv.tolist(),passed=bool(lc>.05 and (sv>0).sum()>=2)))

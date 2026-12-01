@@ -1,9 +1,7 @@
 """Independently sample not-previously-inventoried public ACN files and replay fixed rules."""
 import re,tarfile,heapq,hashlib,collections
-from concurrent.futures import ThreadPoolExecutor
 from pci4io import *
 import us_prepare,field_ingest,field
-import joblib
 
 def stamp(name):
     v=re.search(r'-(20\d\d-\d\d-\d\d)T(\d\d)-(\d\d)-(\d\d)',name)

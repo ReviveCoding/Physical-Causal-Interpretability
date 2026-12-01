@@ -1,5 +1,4 @@
-from pathlib import Path
-import argparse,json,time
+import json
 import numpy as np,torch
 from scipy.stats import beta
 from data5 import *
@@ -33,7 +32,7 @@ def predict(net,x,ax,cmd,role='',modes=False,rawsensor=None,bankdata=None,no_til
     assert x.shape[1]==2
     phys=not net.arm.startswith('Legacy')
     l,bank=bankdata if bankdata is not None else prep(x) if phys else (None,None)
-    out={};start=time.perf_counter()
+    out={}
     def add(k,v):out.setdefault(k,[]).append(np.asarray(v))
     for s in range(0,len(x),128):
         sl=slice(s,s+128);v=torch.as_tensor(x[sl]);a=ax[sl];u=cmd[sl];sen=None if rawsensor is None else torch.tensor(rawsensor[sl],dtype=torch.float)

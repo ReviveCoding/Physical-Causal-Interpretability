@@ -19,6 +19,20 @@ sha256sum --check reports/SHA256SUMS
 
 The checks read the UK cohort and round 5 seed-level tables, recompute forecast MAE from both worlds of each round 6 root, reproduce the post-hoc common-level contribution, and check the original registered decisions. Each panel contains 1,024 distinct roots indexed in the same order as the archived arrays. A root is shared across three model seeds. The release checks replay saved results. Full training and inference use the pinned dependencies and archived inputs below.
 
+## Source maintenance checks
+
+The current source reuses deterministic projections, model fits, and comparator predictions, removes unused work, and computes only the distances needed by greedy sample selection. Run the numerical regression checks with NumPy installed:
+
+```sh
+python -m pip install numpy==2.3.5
+python -m unittest discover -s tests/numeric -v
+python -m compileall -q rounds
+```
+
+These checks isolate selection and scoring functions with synthetic arrays. They check selection equivalence, output routing, and per-run model-cache behavior; they do not execute archived PyTorch checkpoints or retrain models.
+
+The [v1.0.0 source](https://github.com/ReviveCoding/Physical-Causal-Interpretability/tree/v1.0.0) and the archives below retain the original experiment code. Published evidence, protocols, and the original `freeze.json` have not been rewritten. Use the original archives for sealed reproduction: the round 6 integrity checks deliberately reject source files whose hashes differ from that manifest. New runs with maintained code can have different timings and can reach different training steps under a time budget, so they are separate from the archived timing experiments.
+
 ## Research materials
 
 - [Integrated Korean report](reports/Physical_Causal_Interpretability_All_Experiments_KO.pdf)

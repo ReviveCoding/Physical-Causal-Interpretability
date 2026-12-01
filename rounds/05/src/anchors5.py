@@ -50,12 +50,12 @@ def make_pair(which,condition,n):
 def evaluate():
     out=[];truth=witness();wrappers=joblib.load(MODELS/'sensor_wrapper.joblib')
     n=2048;rng=np.random.default_rng(53101);noise=rng.normal(0,.14,(n,16));independent=rng.normal(size=n)
-    saved={}; oldblind=[]
+    saved={}
     for which in ('release8','legacy16'):
         for cond in (['masked','informative','sensor'] if which=='release8' else ['masked','sensor']):
             z,u,cur,y,dy=make_pair(which,cond,n);L=u.shape[1]-1
             sensor=np.tile(z[:,2],n)+np.repeat(independent,2)
-            zz=np.tile(z,(n,1));uu=np.tile(u,(n,1));target=np.tile(y,n);td=np.tile(dy,(n,1));obs=np.tile(cur[:,:-1],(n,1))+np.repeat(noise[:,:L],2,axis=0)
+            uu=np.tile(u,(n,1));target=np.tile(y,n);td=np.tile(dy,(n,1));obs=np.tile(cur[:,:-1],(n,1))+np.repeat(noise[:,:L],2,axis=0)
             obs=np.maximum(obs,0);x=np.zeros((2*n,1,9,3),np.float32);x[:,0,:,0]=uu[:,-9:]/32;x[:,0,:8,1]=obs[:,-8:]/32;x[:,0,8,2]=1
             pre=replay(np.broadcast_to(BANK,(1,*BANK.shape)),u[:1])[0];cut=BANK[:,0]+pre[:,:-1].sum(1)*K/BANK[:,3]
             delta=[]

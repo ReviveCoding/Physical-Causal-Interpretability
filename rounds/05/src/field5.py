@@ -1,5 +1,4 @@
-import sys,json,itertools
-from pathlib import Path
+import json
 import numpy as np,pandas as pd,torch
 from data5 import *
 from model5 import loadnet,prep
@@ -23,7 +22,7 @@ def forecasts(X,mask):
         for k,m in models.items():gathered[k].extend(m.states(tt,l,bank)[0][:,0].numpy())
     pred.update({k:np.array(v) for k,v in gathered.items()});return pred
 def summary(cohort,X,mask,y,sid,device,clock,extra=None):
-    pred=forecasts(X,mask); names=list(pred);base=['clippedPersistence','taper']
+    pred=forecasts(X,mask);base=['clippedPersistence','taper']
     if extra:
         for k,v in extra.items():pred[k]=np.asarray(v);base.append(k)
     units=pd.DataFrame(dict(sid=sid,device=device,time=clock));units['week']=(np.array(clock)//604800).astype('i8')
@@ -68,7 +67,7 @@ def uk():
             summary('UK_cached_new_observed',z['X'][use],z['mask'][use],z['Y'][use],s[use],alldev[idx[use]],t[use])
 def kit():
     tables=pd.read_csv(R4/'data/kit_seconds.csv.gz');record=pd.read_csv(R4/'data/kit_recordings.csv');dt=tables.merge(record,on='charging_uuid')
-    rows=[]; counts={}
+    rows=[]
     for sid,g in dt.groupby('charging_uuid'):
         g=g.sort_values('utc');t=g.utc.to_numpy();s=g.setpoint.to_numpy();c=g.current.to_numpy();model=g.car_brand.iloc[0]+' '+g.car_model.iloc[0]
         for k in np.flatnonzero(abs(np.diff(s))>=2)+1:

@@ -1,4 +1,3 @@
-from scipy.stats import beta
 from pci4io import *
 from physical4 import ACTIONS
 PHYS=('coarse','dense','uniform','adaptive','robust','adaptive_robust')

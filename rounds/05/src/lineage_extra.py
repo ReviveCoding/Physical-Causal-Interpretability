@@ -1,6 +1,4 @@
 """Single-world coincidence sensitivity beyond the registered four-world exclusion."""
-import sys,json
-from pathlib import Path
 import numpy as np,pandas as pd
 from data5 import *
 from history5 import roles

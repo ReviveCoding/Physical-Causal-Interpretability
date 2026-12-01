@@ -1,9 +1,7 @@
-import sys, subprocess,json,collections,re,hashlib,os
+import sys, subprocess,json,collections,re,hashlib
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor
 import numpy as np,pandas as pd
 from data5 import DATA,RES,ROOT,savej,sha
-import legacy_data
 EXT=ROOT.parent/'r5_external'; REPO=ROOT.parent/'pc5_work/acn_full.git';RAW=ROOT.parent/'pc5_work/field_temp'
 def parse_record(rec):return PARSER.prep(rec)
 def stamp(name):

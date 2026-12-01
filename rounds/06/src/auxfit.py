@@ -1,7 +1,7 @@
 from net6 import *
 from sklearn.neighbors import NearestNeighbors
 def fitaux():
- di=load('discovery');sel=load('selection');cal=load('calibration');rank=json.loads((ROOT/'fit/selection.json').read_text())['rank']; tools={}
+ di=load('discovery');cal=load('calibration');rank=json.loads((ROOT/'fit/selection.json').read_text())['rank']; tools={}
  for seed in [17,43,97]:
   m=model(seed);fit=joblib.load(ROOT/'fit'/f'axis_{seed}.pkl')['erm'];tools[seed]={}
   for r in [1,rank]:

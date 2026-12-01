@@ -16,7 +16,7 @@ def supplementary():
     tr=(di['q'][:,:,2]!=level).all(1);pc=ridge(feat(bf[tr],zd[tr,:,site],U),di['q'][tr,:,2]);z=pp(pc,feat(b,zh[:,:,site],U));mask=hard['q'][:,:,2]==level
     cv.append(dict(seed=seed,rank=r,level=level,n=int(mask.sum()),mae=abs(z[mask]-level).mean() if mask.any() else None))
    for g in ['A','B']:
-    d=load('final_'+g);xx,yy,_=dataset(d,32);base,z,fx,y=matrices(d,m,32);z=z[:,:,site];native=out(m,tt(base)).numpy();diff=z-z[:,::-1]
+    d=load('final_'+g);base,z,fx,y=matrices(d,m,32);z=z[:,:,site];native=out(m,tt(base)).numpy();diff=z-z[:,::-1]
     for name in ['P','pooled','wrong','grad','rand']:
      V=ent['bases'][name];vv=(diff@V)@V.T
      for frac in [0,.25,.50,.75,1]:

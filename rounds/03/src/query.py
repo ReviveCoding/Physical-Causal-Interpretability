@@ -20,8 +20,9 @@ def decide(post,pars,cur,st,v,rng):
     labels=np.where(effect>.15,1,np.where(effect<-.15,-1,0))
     par=np.c_[pars[ib],pars[it]]/np.tile([.15,.10,10.,16.,.3],2)
     par-=w@par
+    par_squared=par**2
     H0=np.mean([ent(w[None],labels[:,j])[0] for j in range(2)])
-    V0=np.sum(w@(par**2))
+    V0=np.sum(w@par_squared)
     ids=np.searchsorted(w.cumsum(),(np.arange(12)+.5)/12).clip(max=len(w)-1)
     scores=[]
     for action in ACTIONS:
@@ -30,7 +31,7 @@ def decide(post,pars,cur,st,v,rng):
         err=np.sum((Z[None]-obs[:,None])**2,axis=2)
         cond=softmax(np.log(w.clip(1e-300))[None]-.5*err,axis=1)
         H=np.mean([ent(cond,labels[:,j]).mean() for j in range(2)])
-        V=np.maximum(0,cond@(par**2)-(cond@par)**2).sum(axis=1).mean()
+        V=np.maximum(0,cond@par_squared-(cond@par)**2).sum(axis=1).mean()
         scores.append([V0-V,H0-H])
     sc=np.array(scores)
     return int(sc[:,0].argmax()),int(sc[:,1].argmax()),sc

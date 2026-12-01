@@ -8,7 +8,7 @@ from pci4io import *
 from altlaw import render
 from data import setup,take
 from labels import blockset,diversity,evaluate,metrics,obs,signature
-from label4 import METHODS
+from label4 import METHODS,diverse_picks
 import models
 
 def choose(name,b,scorer,factual,order):
@@ -26,14 +26,8 @@ def choose(name,b,scorer,factual,order):
     if name=='batch_gain':
         return blocks[np.argsort(-score,kind='stable')[:7]].ravel()
     norm=(sig-sig.mean(0))/np.maximum(sig.std(0),1e-4)
-    dist=np.sqrt(((norm[:,None]-norm[None,:])**2).mean(2))
     score=(score-score.mean())/max(1e-8,score.std())
-    picks=[]
-    for _ in range(7):
-        rank=score.copy()
-        if picks:rank+=.7*np.min(dist[:,picks],axis=1)
-        rank[picks]=-np.inf
-        picks.append(int(rank.argmax()))
+    picks=diverse_picks(norm,score)
     return blocks[picks].ravel()
 
 def main(seed):
