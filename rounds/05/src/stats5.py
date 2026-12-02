@@ -61,8 +61,10 @@ class Family:
 def stack(roles,law,arm,kind):
     out=[load(roles,law,f'{arm}_{s}_{kind}') for s in SEEDS] if arm in ARMS else [load(roles,law,arm)]*3
     return None if any(v is None for v in out) else {k:np.stack([v[k] for v in out],1) for k in out[0]}
-def process(kind):
-    global METRICS,JOINT,SLICES
+def process(kind, metrics=None, joint_rows=None, slices=None):
+    metrics = [] if metrics is None else metrics
+    joint_rows = [] if joint_rows is None else joint_rows
+    slices = [] if slices is None else slices
     tests=[];short=[];cal=json.loads((RES/'calibrators.json').read_text())
     methods=list(ARMS)+['physics256','inverse1096','inverseResidual','inverse4096','pairedObservation']
     for law in ('nom','alt'):
@@ -76,29 +78,37 @@ def process(kind):
             f=abs(arr['f']-y[:,:1]);e=abs(arr['d']-truth[:,None]).mean(2) if 'd' in arr else None
             sign=(np.sign(arr['d'])==np.sign(truth[:,None])).all(2).astype(float) if 'd' in arr else None
             return f,e,sign
+        reused = {'SharedSwap'}
+        if law == 'nom':
+            reused.update(('LegacyAllEdges', 'LegacyTaper', 'ParallelSwap', 'SharedEdges'))
+        if viable:
+            reused.update(('ParallelSwap', 'SharedEdges', 'inverse1096', 'inverseResidual'))
+        arm_metrics = {}
         for m,v in pred.items():
             if v is None:short.append(m);continue
             f,e,ss=metric(v)
+            if cand is not None and m in reused:
+                arm_metrics[m] = f, e, ss
             for j,s in enumerate(SEEDS if m in ARMS else ['physical']):
                 for pp in (1,2,3,4):
-                    mask=panel==pp;METRICS.append(dict(budget=kind,law=law,arm=m,seed=s,panel='T'+str(pp),n=int(mask.sum()),mae=float(f[mask,j].mean()),effect_mae=None if e is None else float(e[mask,j].mean())))
-                METRICS.append(dict(budget=kind,law=law,arm=m,seed=s,panel='OOD',n=int(ood.sum()),mae=float(f[ood,j].mean()),effect_mae=None if e is None else float(e[ood,j].mean()),both_sign=None if ss is None else float(np.mean([ss[mask,j].mean() for mask in groups])),opposed_effect_mae=None if e is None else float(np.mean([e[mask,j].mean() for mask in groups]))))
+                    mask=panel==pp;metrics.append(dict(budget=kind,law=law,arm=m,seed=s,panel='T'+str(pp),n=int(mask.sum()),mae=float(f[mask,j].mean()),effect_mae=None if e is None else float(e[mask,j].mean())))
+                metrics.append(dict(budget=kind,law=law,arm=m,seed=s,panel='OOD',n=int(ood.sum()),mae=float(f[ood,j].mean()),effect_mae=None if e is None else float(e[ood,j].mean()),both_sign=None if ss is None else float(np.mean([ss[mask,j].mean() for mask in groups])),opposed_effect_mae=None if e is None else float(np.mean([e[mask,j].mean() for mask in groups]))))
             if m in ('SharedSwap','SharedEdges','ParallelSwap','inverse1096','physics256') and v is not None:
                 for name,mask in [('release',tar['released']&ood),('steady',tar['steady']&ood),('other',~(tar['steady']|tar['released'])&ood)]:
-                    if mask.any():SLICES.append(dict(budget=kind,law=law,arm=m,slice=name,roots=int(mask.sum()),mae=f[mask].mean(),both_sign=ss[mask&oh].mean() if ss is not None and np.any(mask&oh) else None))
+                    if mask.any():slices.append(dict(budget=kind,law=law,arm=m,slice=name,roots=int(mask.sum()),mae=f[mask].mean(),both_sign=ss[mask&oh].mean() if ss is not None and np.any(mask&oh) else None))
         for pp in range(1,5):
-            m=panel==pp;METRICS.append(dict(budget=kind,law=law,arm='clippedPersistence',seed='rule',panel='T'+str(pp),n=int(m.sum()),mae=np.abs(tar['cap'][m]-y[m,0]).mean()))
+            m=panel==pp;metrics.append(dict(budget=kind,law=law,arm='clippedPersistence',seed='rule',panel='T'+str(pp),n=int(m.sum()),mae=np.abs(tar['cap'][m]-y[m,0]).mean()))
         if cand is None:continue
-        f0,e0,s0=metric(cand)
+        f0,e0,s0=arm_metrics['SharedSwap']
         if law=='nom':
             for base,margin in [('LegacyAllEdges',.10),('LegacyTaper',.10),('ParallelSwap',.02),('SharedEdges',.02)]:
                 if pred[base] is None:continue
-                f1,*_=metric(pred[base]);fam.add('F_OOD_'+base,f1-f0,[panel==p for p in [2,3,4]],margin)
+                f1,*_=arm_metrics[base];fam.add('F_OOD_'+base,f1-f0,[panel==p for p in [2,3,4]],margin)
                 if base.startswith('Legacy'):fam.add('F_T1_'+base,f0-f1,[panel==1],.10,'less',False)
         if viable:
             for base in ('ParallelSwap','SharedEdges','inverse1096','inverseResidual'):
                 if pred[base] is None:continue
-                f1,e1,s1=metric(pred[base]);net=s0-s1;gain=f1-f0
+                f1,e1,s1=arm_metrics[base];net=s0-s1;gain=f1-f0
                 mod=base in ('ParallelSwap','SharedEdges')
                 fam.add('D_sign_'+law+'_'+base,net,groups,.05 if mod else -.03,'greater',mod)
                 if not mod:fam.add('superiority_'+law+'_'+base,net,groups,0)
@@ -108,7 +118,7 @@ def process(kind):
                     fam.add('J_net_'+law+'_'+base,joint,groups,0);fam.add('J_forecast_'+law+'_'+base,gain,groups,0)
                     fc=np.where(gain>=.1,1,np.where(gain<=-.1,-1,0));sg=np.sign(net)
                     for dx in [-1,0,1]:
-                        for fx in [-1,0,1]:JOINT.append(dict(kind=kind,law=law,comparator=base,diagnostic=dx,forecast=fx,fraction=np.mean([((sg[m]==dx)&(fc[m]==fx)).mean() for m in groups]),n_root_seed=int(((sg[oh]==dx)&(fc[oh]==fx)).sum())))
+                        for fx in [-1,0,1]:joint_rows.append(dict(kind=kind,law=law,comparator=base,diagnostic=dx,forecast=fx,fraction=np.mean([((sg[m]==dx)&(fc[m]==fx)).mean() for m in groups]),n_root_seed=int(((sg[oh]==dx)&(fc[oh]==fx)).sum())))
         if law=='nom':
             active=np.abs(truth)>=1
             # Both requested directions share one root. Aggregate each target separately.
@@ -154,5 +164,5 @@ def process(kind):
         ok=[v['passed'] for v in rows];gates[k]=False if False in ok else (True if len(rows)==needed and all(ok) else None)
     return dict(tests=tests,gates=gates,missing_time_arms=sorted(set(short)),core=all(v is True for v in gates.values()))
 if __name__=='__main__':
-    METRICS=[];JOINT=[];SLICES=[];ans={k:process(k) for k in ('fixed','time')};savej(RES/'decisions.json',ans)
+    METRICS=[];JOINT=[];SLICES=[];ans={k:process(k,METRICS,JOINT,SLICES) for k in ('fixed','time')};savej(RES/'decisions.json',ans)
     pd.DataFrame(METRICS).to_csv(RES/'metrics.csv',index=False);pd.DataFrame(JOINT).to_csv(RES/'same_root.csv',index=False);pd.DataFrame(SLICES).to_csv(RES/'transition_slices.csv',index=False)
