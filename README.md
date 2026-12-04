@@ -47,3 +47,7 @@ The round folders collect the research source for inspection. To rerun original 
 - [Archive SHA-256 checksums](reports/ARCHIVE_SHA256SUMS)
 
 Public telemetry sources are [ACN-Data](https://ev.caltech.edu/dataset), [Electric Nation](https://commercial.nationalgrid.co.uk/electric-nation-data), and [KIT controlled vehicle tests](https://doi.org/10.5281/zenodo.17866847). The recorded field sessions support current forecasting comparisons. They lack independently linked vehicle acceptance limits and maintenance diagnoses.
+
+### Replaying field inputs
+
+Use `python replay/field_inputs.py acn --help` to reproduce the round-six ACN inputs from the historical R1–R4 inventories, R5 session archives, and a local source Git repository. Choose a new output directory. The replay applies the prior-session exclusions before within-cohort duplicate detection. For a single UK session stored as an NPZ with `ts`, `cur`, and `pil` arrays, use `python replay/field_inputs.py uk SESSION.npz --clock arrival --output windows.npz`. Add `--first` to record the first eligible window. Both commands require NumPy and pandas.
