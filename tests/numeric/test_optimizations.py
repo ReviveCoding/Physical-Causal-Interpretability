@@ -130,3 +130,38 @@ class ScoringCacheTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FieldSelectionTests(unittest.TestCase):
+    def test_archived_reference_comparison_uses_only_selected_predictions(self):
+        import pandas as pd
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for rel in ("fit", "data", "results", "field"):
+                (root / rel).mkdir()
+            folder = root / "field"
+            predictor = SimpleNamespace(predict=lambda x: np.ones(len(x)))
+            ns = functions(
+                "rounds/06/src/field_extra6.py", ["selected_rank", "target_errors", "baselines"],
+                dict(np=np, pd=pd, json=json, ROOT=root, R5=root, fielddir=folder, r3=root,
+                     legacy_inputs=lambda x, m: (x, np.ones(len(x)), None, None, None),
+                     joblib=SimpleNamespace(load=lambda path: ([predictor] * 4, None, None))),
+            )
+            for site in ("caltech", "jpl"):
+                (root / "results" / f"us_model_{site}_example.joblib").touch()
+                np.savez(root / "data" / f"acn_{site}.npz", meta_sid=["old"])
+                np.savez(folder / f"acn_{site}.npz", meta_sid=["new"], meta_dev=["a"],
+                         X=np.ones((1, 9)), mask=[True], Y=[0.0], time=np.array([1]), sid=[0])
+            for rank in (2, 4):
+                (root / "fit/selection.json").write_text(json.dumps({"rank":rank}))
+                for site in ("caltech", "jpl"):
+                    for track in ("observed_at_cut", "hold_last_history_pilot"):
+                        np.savez(folder / f"ACN_{site}_{track}.npz", **{
+                            f"target{r}_{s}": [r] for r in (1, rank) for s in (17, 43, 97)
+                        })
+                ns["baselines"]()
+                out = pd.read_csv(folder / "archived_predictors_intervals.csv")
+                self.assertEqual(set(out["rank"]), {1, rank})
+                ridge = out[out.method.str.endswith("_ridge") & (out["rank"] == rank)]
+                self.assertEqual(set(ridge.gain), {1 - rank})

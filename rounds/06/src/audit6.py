@@ -32,9 +32,9 @@ def main():
  fdir=ROOT/'results/field'
  for site in ['ACN_caltech','ACN_jpl','UK_independent']:
   raw=np.load(fdir/(site+'_observed_at_cut.npz'));current=pd.read_csv(fdir/('uk_metrics.csv' if site.startswith('UK') else 'metrics.csv'));m=current[(current.site==site)&(current['slice']=='all')&(current.track=='observed_at_cut')]
-  e=np.mean([abs(raw[f'target2_{s}']-raw['Y']) for s in S],0)
+  e=np.mean([abs(raw[f'target{rank}_{s}']-raw['Y']) for s in S],0)
   gain=np.mean([abs(raw[f'native{s}']-raw['Y']) for s in S],0)-e;v=pd.DataFrame(dict(id=raw['session'],gain=gain,e=e)).groupby('id').mean().mean()
-  assert abs(v.e-m.loc[m.method.str.startswith('target2'),'mae'].mean())<1e-5
+  assert abs(v.e-m.loc[m.method.str.startswith(f'target{rank}_'),'mae'].mean())<1e-5
   checks[site]=dict(sessions=len(set(raw['session'])),native_gain=v.gain,target_MAE=v.e)
  # Preserve both observed sign prevalence and a 50:50 orientation-standardized secondary result.
  mix=[]
