@@ -31,7 +31,7 @@ python -m compileall -q rounds
 
 These checks isolate selection and scoring functions with synthetic arrays. They check selection equivalence, output routing, and per-run model-cache behavior; they do not execute archived PyTorch checkpoints or retrain models.
 
-The [v1.0.0 source](https://github.com/ReviveCoding/Physical-Causal-Interpretability/tree/v1.0.0) and the archives below retain the original experiment code. Published evidence, protocols, and the original `freeze.json` have not been rewritten. Use the original archives for sealed reproduction: the round 6 integrity checks deliberately reject source files whose hashes differ from that manifest. New runs with maintained code can have different timings and can reach different training steps under a time budget, so they are separate from the archived timing experiments.
+The [v1.0.0 source](https://github.com/ReviveCoding/Physical-Causal-Interpretability/tree/v1.0.0) and the separately distributed archives retain the original experiment code. Published evidence, protocols, and the original `freeze.json` have not been rewritten. Use the original archives for sealed reproduction: the round 6 integrity checks deliberately reject source files whose hashes differ from that manifest. New runs with maintained code can have different timings and can reach different training steps under a time budget, so they are separate from the archived timing experiments.
 
 ## Research materials
 
@@ -40,11 +40,9 @@ The [v1.0.0 source](https://github.com/ReviveCoding/Physical-Causal-Interpretabi
 - [50 experiment families](evidence/experiments.psv) and [30 model and comparator families](evidence/models.psv)
 - [Round-by-round research source and protocols](rounds/)
 
-The round folders collect the research source for inspection. To rerun original experiment entry points with their expected paths, download the corresponding archive, verify its checksum, extract it into a separate directory, and follow its top-level README. The rounds 1–5 archive includes the historical round archives and separates the first and confirmed round 5 runs. The round 6 archive includes frozen checkpoints, simulator arrays, and per-root predictions. The archive links require access through the account that holds the research files.
+Use the [round 6 archive guide](rounds/06/ARCHIVE.md) to identify the files required for a sealed replay. The original archives are access-controlled and distributed separately. The rounds 1 through 5 bundle separates the initial and confirmed round 5 runs. The round 6 bundle contains the checkpoints, simulator arrays and per-root predictions.
 
-- [Rounds 1–5 reproducibility archive](https://chatgpt.com/library?file_id=libfile_fde3_f-9b051324ac4c8191858e27002e6a71bf_ff6a3d996f2c8191b0fad313f27925d8&account_id=personal)
-- [Round 6 reproducibility archive](https://chatgpt.com/library?file_id=libfile_fde3_f-ceb5fde8618c8191a5988916db9ab71a_ff6a3d996f2c8191b0fad313f27925d8&account_id=personal)
-- [Archive SHA-256 checksums](reports/ARCHIVE_SHA256SUMS)
+If you already have the archives, verify the [SHA-256 checksums](reports/ARCHIVE_SHA256SUMS) before extracting each one into its own directory. The public numerical tests above run without either archive.
 
 Public telemetry sources are [ACN-Data](https://ev.caltech.edu/dataset), [Electric Nation](https://commercial.nationalgrid.co.uk/electric-nation-data), and [KIT controlled vehicle tests](https://doi.org/10.5281/zenodo.17866847). The recorded field sessions support current forecasting comparisons. They lack independently linked vehicle acceptance limits and maintenance diagnoses.
 
