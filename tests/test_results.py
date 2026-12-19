@@ -1,6 +1,7 @@
 """Replay published current errors using archived predictions and aggregate tables."""
 import csv
 import gzip
+import hashlib
 import json
 import unittest
 from collections import defaultdict
@@ -16,6 +17,24 @@ def rows(name):
 
 
 class ReleaseResults(unittest.TestCase):
+    def test_protocol_snapshots(self):
+        rounds = EVIDENCE.parent / "rounds"
+        # Round 1 is pinned to the public snapshot. Round 5 uses the freeze5.py digest.
+        files = {
+            "01/configs/Physical_Causal_Preregistration_v1.1.json":
+                "8c8b35210ac4a782d6eaca3909bab8c1d2bab90a60b48e45d0828e4ef6c53219",
+            "05/config/Physical_Causal_R5_Preregistration.json":
+                "e5d0f6097d5dc408fc46dac8ad3fc361ef77918c20de24736d40154abae6c1ca",
+        }
+        for number in ("02", "03", "04"):
+            receipt = (rounds / number / "protocol.sha256").read_text(encoding="utf-8")
+            files[f"{number}/protocol.json"] = receipt.split()[0]
+        freeze = json.loads((rounds / "06/freeze.json").read_text(encoding="utf-8"))
+        files["06/protocol.json"] = freeze["sha256"]["protocol.json"]
+        for name, expected in files.items():
+            with self.subTest(protocol=name):
+                self.assertEqual(hashlib.sha256((rounds / name).read_bytes()).hexdigest(), expected)
+
     def test_held_out_uk_chargers(self):
         cohort = {r["method"]: r for r in rows("round3_uk_metrics.csv")
                   if r["mode"] == "held_device_later" and r["regime"] == "all"}

@@ -10,7 +10,7 @@ Six rounds of experiments investigate which physical causes a Transformer can di
 
 ## Reproduce the release checks
 
-From a clean checkout, run the following with Python 3.12. The release checks use the standard library.
+From a clean checkout, run the following with Python 3.12. The release checks use the standard library. The optional field replay tests skip when NumPy or pandas is missing.
 
 ```sh
 python -m unittest discover -s tests -v
@@ -21,11 +21,12 @@ The checks read the UK cohort and round 5 seed-level tables, recompute forecast 
 
 ## Source maintenance checks
 
-The current source reuses deterministic projections, model fits, and comparator predictions, removes unused work, and computes only the distances needed by greedy sample selection. Run the numerical regression checks with NumPy installed:
+The current source reuses deterministic projections, model fits, and comparator predictions, removes unused work, and computes only the distances needed by greedy sample selection. To include the field replay tests, use the same dependencies as the [verification workflow](.github/workflows/verify.yml).
 
 ```sh
-python -m pip install numpy==2.3.5
+python -m pip install numpy==2.3.5 "pandas>=2.2,<4"
 python -m unittest discover -s tests/numeric -v
+python -m unittest discover -s tests -p test_field_replay.py -v
 python -m compileall -q rounds
 ```
 
@@ -39,6 +40,8 @@ The [v1.0.0 source](https://github.com/ReviveCoding/Physical-Causal-Interpretabi
 - [Experiment and model register](reports/Physical_Causal_Experiment_and_Model_Register.xlsx)
 - [50 experiment families](evidence/experiments.psv) and [30 model and comparator families](evidence/models.psv)
 - [Round-by-round research source and protocols](rounds/)
+
+Some original protocols and Korean reports cite access-controlled workspace files. The release checks use the six local protocol files and verify their SHA-256 digests without following those links. Keep the citations intact to preserve the original files. Round 1 uses the published snapshot as its reference. Rounds 2 through 6 use the recorded protocol checksums, the [round 5 freeze](rounds/05/src/freeze5.py) and the [round 6 manifest](rounds/06/freeze.json).
 
 Use the [round 6 archive guide](rounds/06/ARCHIVE.md) to identify the files required for a sealed replay. The original archives are access-controlled and distributed separately. The rounds 1 through 5 bundle separates the initial and confirmed round 5 runs. The round 6 bundle contains the checkpoints, simulator arrays and per-root predictions.
 
