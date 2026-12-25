@@ -52,3 +52,9 @@ Public telemetry sources are [ACN-Data](https://ev.caltech.edu/dataset), [Electr
 ### Replaying field inputs
 
 Use `python replay/field_inputs.py acn --help` to reproduce the round-six ACN inputs from the historical R1–R4 inventories, R5 session archives, and a local source Git repository. Choose a new output directory. The replay applies the prior-session exclusions before within-cohort duplicate detection. For a single UK session stored as an NPZ with `ts`, `cur`, and `pil` arrays, use `python replay/field_inputs.py uk SESSION.npz --clock arrival --output windows.npz`. Add `--first` to record the first eligible window. Both commands require NumPy and pandas.
+
+## Pretrained weights and inference
+
+Run the round 6 Transformer and its rank-one and rank-two interventions on an eight-step command and current history. The release includes final step-200 weights for seeds 17, 43 and 97.
+
+[Download the weights](https://github.com/ReviveCoding/Physical-Causal-Interpretability/releases/tag/round6-weights-v1) · [Run inference and reproduce the checks](WEIGHTS.md) · [Inference code](infer_round6.py)
